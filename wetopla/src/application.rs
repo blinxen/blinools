@@ -131,6 +131,17 @@ impl TodoApp {
         let area = terminal::size();
         self.buffer.resize(&area);
 
+        if area.width < 80 || area.height < 8 {
+            if area.width > 0 && area.height > 0 {
+                self.buffer.write_string(
+                    area.x,
+                    area.y,
+                    "Resize terminal to at least 80x8".to_owned().yellow(),
+                );
+            }
+            return self.buffer.flush();
+        }
+
         // Display projects
         let projects_area = Rect {
             x: area.x,
