@@ -43,12 +43,10 @@ pub fn border(
     }
 
     // Draw first line with nice curves
-    buffer.write_string(area.x, area.y + top_offset, first_line.with(line_color));
-    buffer.write_string(
-        area.x + ((area.width / 2) - title.len() as u16),
-        area.y + top_offset,
-        title.bold(),
-    );
+    let y = area.y + top_offset;
+    buffer.write_string(area.x, y, first_line.with(line_color));
+    draw_border_title(buffer, area, y, title);
+
     // Draw vertical lines only on the left most and right most column
     for i in 1..area.height - top_offset - bottom_offset {
         buffer.write_string(
@@ -73,6 +71,21 @@ pub fn border(
     if let Some(footer) = footer {
         buffer.write_string(area.x, area.y + area.height - 1, footer);
     }
+}
+
+fn draw_border_title(buffer: &mut Buffer, area: &Rect, y: u16, mut title: String) {
+    // Make sure borders do not get cut off by titles
+    let max_width = area.width.saturating_sub(2);
+    if max_width == 0 || title.is_empty() {
+        return;
+    }
+    // Truncate title so it fits on the border but make sure it does not cut off the border chars
+    if let Some((end, _)) = title.char_indices().nth(max_width as usize) {
+        title.truncate(end);
+    }
+
+    let title_width = title.chars().count() as u16;
+    buffer.write_string(area.x + (area.width - title_width) / 2, y, title.bold());
 }
 
 // Helper method to help building borders easier
