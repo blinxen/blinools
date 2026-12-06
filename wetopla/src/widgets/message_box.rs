@@ -69,14 +69,14 @@ impl Widget for MessageBox {
     }
 
     fn rect(&self, available_rect: &Rect) -> Rect {
-        // Width and height define max input characters
-        // 120 means that we can insert 120 characters
-
+        // Keep the preferred offset when the box fits there.
+        let width = available_rect.width.min(100);
+        let height = available_rect.height.min(7);
         Rect {
-            x: available_rect.width / 4,
-            y: available_rect.height / 4,
-            width: 100,
-            height: 7,
+            x: available_rect.x + (available_rect.width / 4).min(available_rect.width - width),
+            y: available_rect.y + (available_rect.height / 4).min(available_rect.height - height),
+            width,
+            height,
         }
     }
 }
