@@ -42,12 +42,16 @@ impl Widget for LineInput {
         );
         // TODO: Make this more user friendly by adding a blinking cursor
         // https://docs.rs/crossterm/latest/crossterm/cursor/enum.SetCursorStyle.html#variant.BlinkingBar
+        let mut start = self.input.len().saturating_sub(usize::from(area.width - 2));
+        // splitting a UTF-8 char at random can break it, so we advance until we arrive at the
+        // next boundary
+        while !self.input.is_char_boundary(start) {
+            start += 1;
+        }
         buffer.write_string(
             area.x + 1,
             area.y + area.height - 2,
-            self.input[self.input.len().saturating_sub(area.width as usize - 2)..]
-                .to_string()
-                .reset(),
+            self.input[start..].to_string().reset(),
         );
     }
 
