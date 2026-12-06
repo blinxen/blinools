@@ -94,18 +94,20 @@ impl<'a> App<'a> {
 
         // Draw search line
         let search_line_y = area.y + top_line_offset;
+        let search_start = self
+            .search_query
+            .char_indices()
+            .rev()
+            .nth(usize::from(content_area.width))
+            .map_or(0, |(index, character)| index + character.len_utf8());
+        let visible_search = &self.search_query[search_start..];
+        let cursor_offset =
+            (visible_search.chars().count() as u16).min(content_area.width.saturating_sub(1));
         self.buffer.write_string(
             &content_area,
             content_area.x,
             search_line_y,
-            StyledContent::new(
-                ContentStyle::default(),
-                self.search_query[self
-                    .search_query
-                    .len()
-                    .saturating_sub(usize::from(content_area.width))..]
-                    .to_string(),
-            ),
+            StyledContent::new(ContentStyle::default(), visible_search.to_string()),
         );
         top_line_offset += 1;
         self.buffer.write_string(
@@ -160,7 +162,10 @@ impl<'a> App<'a> {
             start += key.len() as u16 + index as u16 + 2;
         }
 
-        self.buffer.flush()
+        self.session.hide_cursor()?;
+        self.buffer.flush()?;
+        self.session
+            .show_cursor_at(content_area.x + cursor_offset, search_line_y)
     }
 
     pub fn handle_key_event(

@@ -3,6 +3,7 @@ mod workspaces;
 
 use anyhow::Context;
 use app::App;
+use crossterm::cursor::SetCursorStyle;
 use crossterm::event::{self, Event, KeyEvent};
 
 use terminal::Session;
@@ -14,6 +15,7 @@ pub fn run(config_file: Option<&str>) -> anyhow::Result<()> {
         .take()
         .context("set workspacer.workspaces in blinools.toml")?;
     let mut session = Session::enter()?;
+    session.cursor_style(SetCursorStyle::BlinkingBar)?;
     let mut app = App::new(config, workspace_list, &mut session);
     loop {
         if app.quit {
