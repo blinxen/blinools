@@ -28,7 +28,11 @@ Print help (see a summary with '-h')
 
 # REQUIREMENTS
 
-Wetopla runs in an interactive terminal and uses **vim** to edit task content.
+Wetopla runs in an interactive terminal.
+
+# CONFIGURATION
+
+Set **edit_command** in the **\[wetopla\]** table of [blinools.toml(5)](../configuration.md) to choose the task editor. The default is /usr/bin/vim.
 
 # KEY BINDINGS
 
@@ -42,7 +46,7 @@ Focus the selected project's tasks or return to the project list.
 Add or rename a project or task in the focused list.
 
 **e, d**  
-Edit the selected task's content in Vim or toggle its completion status.
+Edit the selected task's content or toggle its completion status.
 
 **Delete**  
 Delete the selected project or task after confirmation.
@@ -59,4 +63,4 @@ Project and task data. If XDG_STATE_HOME is unset or empty, Wetopla uses ~/.loca
 
 # SEE ALSO
 
-[blinools(1)](blinools.md)
+[blinools(1)](blinools.md), [blinools.toml(5)](../configuration.md)

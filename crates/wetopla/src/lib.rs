@@ -18,14 +18,15 @@ fn set_panic_hook() {
 }
 
 #[tokio::main]
-pub async fn run() -> anyhow::Result<()> {
+pub async fn run(config_file: Option<&str>) -> anyhow::Result<()> {
+    let config = blinools_config::parse_config(config_file)?.wetopla;
     let data_directory = blinools_config::state_dir("wetopla")?;
     let projects = load_projects(&data_directory)?;
 
     set_panic_hook();
     let result = match terminal::prepare_terminal() {
         Ok(()) => {
-            let mut app = TodoApp::new(data_directory, projects);
+            let mut app = TodoApp::new(data_directory, projects, config);
             app.run().await
         }
         Err(error) => Err(error),

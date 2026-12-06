@@ -75,7 +75,9 @@ fn main() -> Result<(), anyhow::Error> {
     match args.command {
         Commands::Worktree { command } => worktree::run(command, args.options.config_file())?,
         Commands::Sandbox { command } => sandbox::run(command, args.options.config_file())?,
-        Commands::Wetopla => wetopla::run().context("running the weekly task planner")?,
+        Commands::Wetopla => {
+            wetopla::run(args.options.config_file()).context("running the weekly task planner")?
+        }
         Commands::Workspacer => {
             workspacer::run(args.options.config_file()).context("running the workspace manager")?
         }

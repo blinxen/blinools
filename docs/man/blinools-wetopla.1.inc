@@ -1,5 +1,8 @@
 .SH REQUIREMENTS
-Wetopla runs in an interactive terminal and uses \fBvim\fR to edit task content.
+Wetopla runs in an interactive terminal.
+.SH CONFIGURATION
+Set \fBedit_command\fR in the \fB[wetopla]\fR table of \fBblinools.toml\fR(5)
+to choose the task editor. The default is /usr/bin/vim.
 .SH KEY BINDINGS
 .TP
 .B Up, Down
@@ -12,7 +15,7 @@ Focus the selected project's tasks or return to the project list.
 Add or rename a project or task in the focused list.
 .TP
 .B e, d
-Edit the selected task's content in Vim or toggle its completion status.
+Edit the selected task's content or toggle its completion status.
 .TP
 .B Delete
 Delete the selected project or task after confirmation.

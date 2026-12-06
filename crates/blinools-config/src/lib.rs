@@ -12,6 +12,7 @@ use sandbox::FsShare;
 
 pub mod name;
 pub mod sandbox;
+pub mod wetopla;
 pub mod workspacer;
 pub mod worktree;
 
@@ -47,6 +48,9 @@ pub struct Config {
     #[serde(default)]
     #[garde(skip)]
     pub worktree: worktree::Config,
+    #[serde(default)]
+    #[garde(skip)]
+    pub wetopla: wetopla::Config,
     #[serde(default)]
     #[garde(skip)]
     pub workspacer: workspacer::Config,

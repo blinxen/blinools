@@ -41,7 +41,12 @@ impl Project {
         true
     }
 
-    pub fn edit_task(&mut self, task_index: usize, directory: &Path) -> Result<bool, String> {
+    pub fn edit_task(
+        &mut self,
+        task_index: usize,
+        directory: &Path,
+        edit_command: &str,
+    ) -> Result<bool, String> {
         // make sure we only edit a task that actually exists
         let Some(task) = self.tasks.get_mut(task_index) else {
             return Ok(false);
@@ -57,12 +62,12 @@ impl Project {
             file.write_all(task.content.as_bytes())
                 .map_err(|error| format!("Could not write task.edit: {error}"))?;
             drop(file);
-            let status = Command::new("vim")
+            let status = Command::new(edit_command)
                 .arg(&path)
                 .status()
-                .map_err(|error| format!("Could not start Vim: {error}"))?;
+                .map_err(|error| format!("Could not start {edit_command}: {error}"))?;
             if !status.success() {
-                return Err(format!("Vim failed: {status}"));
+                return Err(format!("{edit_command} failed: {status}"));
             }
 
             fs::read_to_string(&path).map_err(|error| format!("Could not read task.edit: {error}"))

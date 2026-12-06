@@ -56,6 +56,13 @@ wip_prefix = "wip-pr"
 review_prefix = "pr-review"
 ```
 
+## The wetopla table
+
+### Wetopla options
+
+- `edit_command` (string): Program that edits task details. Wetopla passes the task file as an argument.
+  Use an executable path or a name on `PATH`. The default is `"/usr/bin/vim"`.
+
 ## The workspacer table
 
 ### Workspacer options

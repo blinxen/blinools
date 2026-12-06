@@ -3,6 +3,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
+use blinools_config::wetopla::Config;
 
 use crate::buffer::Buffer;
 use crate::event_loop::{Event, EventLoop};
@@ -35,6 +36,7 @@ pub enum InputMode {
 // App holds the state of the application
 pub struct TodoApp {
     data_directory: PathBuf,
+    config: Config,
     // Current input mode
     input_mode: InputMode,
     // Container that will manage and display all projects
@@ -60,12 +62,13 @@ pub struct TodoApp {
 }
 
 impl TodoApp {
-    pub fn new(data_directory: PathBuf, mut projects: ProjectContainer) -> Self {
+    pub fn new(data_directory: PathBuf, mut projects: ProjectContainer, config: Config) -> Self {
         projects.set_focus(true);
         let mut tasks = TaskContainer::new(false);
         tasks.set_project(projects.current_project());
         Self {
             data_directory,
+            config,
             input_mode: InputMode::Normal,
             projects,
             tasks,
@@ -440,7 +443,7 @@ impl TodoApp {
         self.buffer.reset();
         terminal::restore_terminal()
             .expect("Error occured when trying to restore the previous state of the terminal!");
-        let result = project.edit_task(task_index, &self.data_directory);
+        let result = project.edit_task(task_index, &self.data_directory, &self.config.edit_command);
         terminal::prepare_terminal()
             .expect("Error occured when trying to prepare the terminal for the application!");
         // Restart event loop after entering the application

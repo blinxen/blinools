@@ -2894,6 +2894,7 @@ dependencies = [
  "anyhow",
  "blinools-config",
  "chrono",
+ "clap",
  "crossterm",
  "futures",
  "serde",
