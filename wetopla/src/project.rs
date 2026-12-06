@@ -6,7 +6,7 @@ use crate::widgets::{ContainerWidget, Widget};
 use chrono::Local;
 use crossterm::style::Stylize;
 use serde::{Deserialize, Serialize};
-use std::{fs, process::Command};
+use std::{fs, io::Write, process::Command};
 
 // A project contains a list of tasks
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -40,36 +40,43 @@ impl Project {
         }
     }
 
-    pub fn edit_task(&mut self, task_index: usize) -> bool {
-        let tmp_file = TodoApp::data_directory_path().join("task.edit");
+    pub fn edit_task(&mut self, task_index: usize) -> Result<bool, String> {
+        // make sure we only edit a task that actually exists
+        let Some(task) = self.tasks.get_mut(task_index) else {
+            return Ok(false);
+        };
+        // prepare temporary file for task content edits
+        let directory = TodoApp::data_directory_path();
+        fs::create_dir_all(&directory)
+            .map_err(|error| format!("Could not create data directory: {error}"))?;
+        let path = directory.join("task.edit");
+        let mut file = fs::File::create_new(&path)
+            .map_err(|error| format!("Could not create task.edit: {error}"))?;
+        // edit file
+        let edited = (|| {
+            file.write_all(task.content.as_bytes())
+                .map_err(|error| format!("Could not write task.edit: {error}"))?;
+            drop(file);
+            let status = Command::new("vim")
+                .arg(&path)
+                .status()
+                .map_err(|error| format!("Could not start Vim: {error}"))?;
+            if !status.success() {
+                return Err(format!("Vim failed: {status}"));
+            }
 
-        if self.tasks.is_empty() {
-            // Don't do anything if there are not tasks
-            return false;
+            fs::read_to_string(&path).map_err(|error| format!("Could not read task.edit: {error}"))
+        })();
+        // cleanup file
+        let file_cleanup = fs::remove_file(&path);
+        let new_content = edited?;
+        file_cleanup.map_err(|error| format!("Could not remove task.edit: {error}"))?;
+
+        if new_content == task.content {
+            return Ok(false);
         }
-        // Get task that we want to edit
-        let task_to_edit = self.tasks.get_mut(task_index).unwrap();
-
-        if !task_to_edit.content.is_empty() {
-            // Prefill edit file with the already existing content
-            fs::write(&tmp_file, &task_to_edit.content).expect(
-                "Unexpected error when trying to write to the file that is used for editing",
-            );
-        }
-
-        Command::new("vim")
-            .arg(&tmp_file)
-            .status()
-            .expect("Could not find editor! Please install vim!");
-
-        // Actually edit the content of the current task
-        if let Ok(content) = fs::read_to_string(&tmp_file) {
-            task_to_edit.content = content;
-            fs::remove_file(tmp_file)
-                .expect("Unexpected error when trying to delete file that is used for editing");
-        }
-
-        true
+        task.content = new_content;
+        Ok(true)
     }
 
     pub fn toggle_task_done(&mut self, task_index: usize) {

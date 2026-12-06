@@ -241,8 +241,7 @@ impl TodoApp {
                     }
                 }
                 KeyCode::Char('e') => {
-                    if self.tasks.is_focused() {
-                        self.dirty = true;
+                    if self.tasks.is_focused() && self.tasks.selected() < self.tasks.len() {
                         self.edit_task(self.tasks.selected()).await;
                     }
                 }
@@ -439,8 +438,8 @@ impl TodoApp {
         self.buffer.reset();
         terminal::restore_terminal()
             .expect("Error occured when trying to restore the previous state of the terminal!");
-        // Maybe display error in the log bar
-        self.projects
+        let result = self
+            .projects
             .current_project()
             .expect("Unexpected error: Task is being edited without being assigned to a project")
             .edit_task(task_index);
@@ -448,6 +447,10 @@ impl TodoApp {
             .expect("Error occured when trying to prepare the terminal for the application!");
         // Restart event loop after entering the application
         self.event_loop = EventLoop::start();
+        match result {
+            Ok(changed) => self.dirty |= changed,
+            Err(error) => self.log(&error),
+        }
         self.update_tasks();
     }
 
