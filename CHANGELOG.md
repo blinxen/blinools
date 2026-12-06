@@ -1,5 +1,16 @@
 # Changelog for `blinools`
 
+## 0.7.0
+
+### Breaking changes
+
+* Sandbox state and runtime files now live beneath a `sandbox/` subdirectory of their respective blinools directories.
+
+### Added
+
+* Add `blinools wetopla` for managing projects and tasks.
+* Add `blinools workspacer` for finding and opening workspace directories.
+
 ## 0.6.1
 
 ### Fixed
