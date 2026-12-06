@@ -37,24 +37,16 @@ impl TaskContainer {
     }
 
     pub fn set_project(&mut self, project: Option<&mut Project>) {
-        if self.tasks.len() < self.selected {
-            self.selected = self.tasks.len().saturating_sub(1);
-        }
         self.tasks = if let Some(project) = project {
             project.tasks.clone()
         } else {
             Vec::new()
         };
+        self.selected = self.selected.min(self.tasks.len().saturating_sub(1));
     }
 
-    // Return the index of  the currently selected task
-    pub fn selected(&self) -> usize {
-        self.selected
-    }
-
-    // Return the number of the current tasks
-    pub fn len(&self) -> usize {
-        self.tasks.len()
+    pub fn selected(&self) -> Option<usize> {
+        (self.selected < self.tasks.len()).then_some(self.selected)
     }
 }
 

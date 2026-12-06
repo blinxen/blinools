@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::buffer::Buffer;
 use crate::event_loop::{Event, EventLoop};
 use crate::project::ProjectContainer;
-use crate::task::TaskContainer;
+use crate::task::{Task, TaskContainer};
 use crate::terminal;
 use crate::utils::Rect;
 use crate::utils::build_row;
@@ -230,43 +230,29 @@ impl TodoApp {
                     }
                 }
                 KeyCode::Char('i') => self.input_mode = InputMode::Insert,
-                KeyCode::Char('d') => {
-                    if self.tasks.is_focused() {
+                KeyCode::Char('d') if self.tasks.is_focused() => {
+                    if let Some(task) = self.selected_task_mut() {
+                        task.done = !task.done;
                         self.dirty = true;
-                        self.projects
-                            .current_project()
-                            .expect("Could not retrieve currently selected project")
-                            .toggle_task_done(self.tasks.selected());
                         self.update_tasks();
                     }
                 }
-                KeyCode::Char('e') => {
-                    if self.tasks.is_focused() && self.tasks.selected() < self.tasks.len() {
-                        self.edit_task(self.tasks.selected()).await;
+                KeyCode::Char('e') if self.tasks.is_focused() => {
+                    if let Some(index) = self.tasks.selected() {
+                        self.edit_task(index).await;
                     }
                 }
                 KeyCode::Char('r') => {
-                    if self.projects.current_project().is_some() {
-                        if self.projects.is_focused() {
-                            self.input_mode = InputMode::Rename;
-                            self.line_input.set_value(
-                                self.projects
-                                    .current_project()
-                                    .expect("Could not retrieve currently selected project")
-                                    .title
-                                    .clone(),
-                            );
-                        } else if self.tasks.len() > 0 {
-                            self.input_mode = InputMode::Rename;
-                            self.line_input.set_value(
-                                self.projects
-                                    .current_project()
-                                    .expect("Could not retrieve currently selected project")
-                                    .tasks[self.tasks.selected()]
-                                .title
-                                .clone(),
-                            );
-                        }
+                    let title = if self.projects.is_focused() {
+                        self.projects
+                            .current_project()
+                            .map(|project| &project.title)
+                    } else {
+                        self.selected_task_mut().map(|task| &task.title)
+                    };
+                    if let Some(title) = title.cloned() {
+                        self.input_mode = InputMode::Rename;
+                        self.line_input.set_value(title);
                     }
                 }
                 KeyCode::Up => {
@@ -298,9 +284,12 @@ impl TodoApp {
                     }
                 }
                 KeyCode::Delete => {
-                    if self.projects.current_project().is_some()
-                        && (self.projects.is_focused() || self.tasks.len() > 0)
-                    {
+                    let can_delete = if self.projects.is_focused() {
+                        self.projects.current_project().is_some()
+                    } else {
+                        self.selected_task_mut().is_some()
+                    };
+                    if can_delete {
                         self.input_mode = InputMode::Delete;
                         self.message_box
                             .set_question("Are you sure that you want to delete?");
@@ -324,8 +313,9 @@ impl TodoApp {
                             self.projects.add_project(self.line_input.value());
                         } else if let Some(current_project) = self.projects.current_project() {
                             // Add task to project and open editor to write the content of the task
+                            let index = current_project.tasks.len();
                             current_project.add_task(self.line_input.value());
-                            self.edit_task(self.tasks.len()).await;
+                            self.edit_task(index).await;
                         }
                         self.update_tasks();
                         self.line_input.close();
@@ -342,21 +332,18 @@ impl TodoApp {
                 }
                 KeyCode::Enter => {
                     // Min project / task title is 3
-                    if self.line_input.value().len() > 3 {
+                    let title = self.line_input.value();
+                    if title.len() > 3 {
                         self.input_mode = InputMode::Normal;
-                        self.dirty = true;
 
                         if self.projects.is_focused() {
-                            self.projects
-                                .current_project()
-                                .expect("Could not retrieve currently selected project")
-                                .title = self.line_input.value();
-                        } else {
-                            self.projects
-                                .current_project()
-                                .expect("Could not retrieve currently selected project")
-                                .tasks[self.tasks.selected()]
-                            .title = self.line_input.value();
+                            if let Some(project) = self.projects.current_project() {
+                                project.title = title;
+                                self.dirty = true;
+                            }
+                        } else if let Some(task) = self.selected_task_mut() {
+                            task.title = title;
+                            self.dirty = true;
                             self.update_tasks();
                         }
                         self.line_input.close();
@@ -374,16 +361,16 @@ impl TodoApp {
                         && self.message_box.accepted()
                         && self.projects.current_project().is_some()
                     {
-                        self.dirty = true;
                         if self.projects.is_focused() {
                             self.projects.remove_selected_project();
-                        } else {
-                            self.projects
+                            self.dirty = true;
+                        } else if let Some(index) = self.tasks.selected() {
+                            self.dirty |= self
+                                .projects
                                 .current_project()
-                                .expect("Could not retrieve currently selected project")
-                                .remove_selected_task(self.tasks.selected());
-                            self.update_tasks();
+                                .is_some_and(|project| project.remove_selected_task(index));
                         }
+                        self.update_tasks();
                     }
 
                     self.message_box.close();
@@ -424,6 +411,13 @@ impl TodoApp {
     }
 
     async fn edit_task(&mut self, task_index: usize) {
+        let Some(project) = self.projects.current_project() else {
+            return;
+        };
+        if task_index >= project.tasks.len() {
+            return;
+        }
+
         // Cancel event loop
         // We cancel it because we will temporarily leave the application and enter
         // the external text editor
@@ -438,11 +432,7 @@ impl TodoApp {
         self.buffer.reset();
         terminal::restore_terminal()
             .expect("Error occured when trying to restore the previous state of the terminal!");
-        let result = self
-            .projects
-            .current_project()
-            .expect("Unexpected error: Task is being edited without being assigned to a project")
-            .edit_task(task_index);
+        let result = project.edit_task(task_index);
         terminal::prepare_terminal()
             .expect("Error occured when trying to prepare the terminal for the application!");
         // Restart event loop after entering the application
@@ -452,6 +442,12 @@ impl TodoApp {
             Err(error) => self.log(&error),
         }
         self.update_tasks();
+    }
+
+    fn selected_task_mut(&mut self) -> Option<&mut Task> {
+        let index = self.tasks.selected()?;
+        let project = self.projects.current_project()?;
+        project.tasks.get_mut(index)
     }
 
     // Update tasks in task container

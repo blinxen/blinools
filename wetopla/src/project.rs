@@ -34,10 +34,12 @@ impl Project {
         });
     }
 
-    pub fn remove_selected_task(&mut self, task_index: usize) {
-        if !self.tasks.is_empty() {
-            self.tasks.remove(task_index);
+    pub fn remove_selected_task(&mut self, task_index: usize) -> bool {
+        if task_index >= self.tasks.len() {
+            return false;
         }
+        self.tasks.remove(task_index);
+        true
     }
 
     pub fn edit_task(&mut self, task_index: usize) -> Result<bool, String> {
@@ -77,11 +79,6 @@ impl Project {
         }
         task.content = new_content;
         Ok(true)
-    }
-
-    pub fn toggle_task_done(&mut self, task_index: usize) {
-        let task = self.tasks.get_mut(task_index).unwrap();
-        task.done = !task.done;
     }
 }
 
