@@ -3,6 +3,7 @@ use crossterm::{
     QueueableCommand,
     cursor::MoveTo,
     style::{ContentStyle, PrintStyledContent, StyledContent},
+    terminal::{Clear, ClearType},
 };
 use std::io::{Stdout, Write, stdout};
 
@@ -11,6 +12,7 @@ pub struct Buffer {
     previous: Vec<Vec<StyledContent<char>>>,
     stdout: Stdout,
     area: Rect,
+    clear_before_flush: bool,
 }
 
 impl Buffer {
@@ -21,6 +23,7 @@ impl Buffer {
             previous: Buffer::init_buffer(area.height, area.width),
             stdout: stdout(),
             area,
+            clear_before_flush: false,
         }
     }
 
@@ -29,8 +32,7 @@ impl Buffer {
             return;
         }
         self.area = area.clone();
-        self.previous = Buffer::init_buffer(self.area.height, self.area.width);
-        self.current = Buffer::init_buffer(self.area.height, self.area.width);
+        self.reset();
     }
 
     fn init_buffer(rows: u16, columns: u16) -> Vec<Vec<StyledContent<char>>> {
@@ -67,6 +69,11 @@ impl Buffer {
     }
 
     pub fn flush(&mut self) -> std::io::Result<()> {
+        if self.clear_before_flush {
+            self.stdout.queue(Clear(ClearType::All))?;
+            self.previous = Buffer::init_buffer(self.area.height, self.area.width);
+        }
+
         'outer: for (row, rows) in self.current.iter().enumerate() {
             for (column, cell) in rows.iter().enumerate() {
                 if &self.previous[row][column] != cell {
@@ -96,14 +103,15 @@ impl Buffer {
             }
         }
 
-        self.current = Buffer::init_buffer(self.area.height, self.area.width);
         self.stdout.flush()?;
+        self.clear_before_flush = false;
+        self.current = Buffer::init_buffer(self.area.height, self.area.width);
 
         Ok(())
     }
 
     pub fn reset(&mut self) {
-        self.previous = Buffer::init_buffer(self.area.height, self.area.width);
+        self.clear_before_flush = true;
         self.current = Buffer::init_buffer(self.area.height, self.area.width);
     }
 }
