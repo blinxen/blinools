@@ -26,6 +26,37 @@ Decrease logging verbosity
 **-h**, **--help**  
 Print help (see a summary with '-h')
 
+# REQUIREMENTS
+
+Wetopla runs in an interactive terminal and uses **vim** to edit task content.
+
+# KEY BINDINGS
+
+**Up, Down**  
+Move the selection in the focused list.
+
+**Enter, Esc**  
+Focus the selected project's tasks or return to the project list.
+
+**i, r**  
+Add or rename a project or task in the focused list.
+
+**e, d**  
+Edit the selected task's content in Vim or toggle its completion status.
+
+**Delete**  
+Delete the selected project or task after confirmation.
+
+**Ctrl+s, q**  
+Save changes or quit. Quitting with unsaved changes opens a save prompt.
+
+In title prompts, press Enter to submit or Esc to cancel. In confirmation prompts, press Tab to change the selection, Enter to confirm, or Esc to cancel.
+
+# FILES
+
+*\$XDG_STATE_HOME/blinools/wetopla/data.json*  
+Project and task data. If XDG_STATE_HOME is unset or empty, Wetopla uses ~/.local/state/blinools/wetopla/data.json.
+
 # SEE ALSO
 
 [blinools(1)](blinools.md)

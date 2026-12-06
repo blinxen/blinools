@@ -67,6 +67,8 @@ fn render(command: &Command, parent: Option<&str>, out_dir: &Path, date: &str) -
     let extra: &[u8] = match name {
         "blinools" => include_bytes!("../docs/man/blinools.1.inc"),
         "blinools-sandbox" => include_bytes!("../docs/man/blinools-sandbox.1.inc"),
+        "blinools-wetopla" => include_bytes!("../docs/man/blinools-wetopla.1.inc"),
+        "blinools-workspacer" => include_bytes!("../docs/man/blinools-workspacer.1.inc"),
         _ => b"",
     };
     output.extend_from_slice(extra);
