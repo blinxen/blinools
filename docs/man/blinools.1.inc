@@ -1,5 +1,5 @@
 .SH CONFIGURATION
-Worktree and sandbox commands read a global configuration file, then ./blinools.toml. Both are optional.
+\fBblinools\fR commands read a global configuration file, then ./blinools.toml. Both are optional.
 Use \fB\-c FILE\fR or \fB\-\-config FILE\fR to select a different project file.
 See \fBblinools.toml\fR(5) for the options and for how the files are combined.
 .SH FILES
@@ -11,11 +11,11 @@ This file contains global configuration. See \fBblinools.toml\fR(5).
 This file contains project configuration. See \fBblinools.toml\fR(5).
 .TP
 \fI$XDG_STATE_HOME/blinools/\fR
-This directory contains persistent sandbox state. If XDG_STATE_HOME is unset
-or empty, blinools uses ~/.local/state/blinools/.
+This directory contains one subdirectory per \fBblinools\fR command that stores persistent state.
+If XDG_STATE_HOME is unset or empty, blinools uses ~/.local/state/blinools/.
 .TP
 \fI$XDG_RUNTIME_DIR/blinools/\fR
-This directory contains runtime sockets, locks and other sandbox files.
+This directory contains per-command runtime files such as sockets and locks for \fBblinools\fR commands.
 If XDG_RUNTIME_DIR is unset or empty, blinools uses /run/user/UID/blinools/.
 .SH ENVIRONMENT
 .TP

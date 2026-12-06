@@ -1,0 +1,23 @@
+[package]
+name = "blinools-config"
+version = "0.6.1"
+edition = "2024"
+rust-version = "1.91"
+license.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+garde = { workspace = true }
+ipnet = { workspace = true }
+libc = { workspace = true }
+serde = { workspace = true }
+
+clap-verbosity-flag = "3"
+config = { version = "0.15", default-features = false, features = ["toml"] }
+env_logger = "0.11"
+rand = "0.10"
+
+[dev-dependencies]
+serial_test = { workspace = true }
+tempfile = { workspace = true }

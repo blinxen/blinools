@@ -6,7 +6,7 @@ blinools.toml - configuration file for blinools
 
 ## Description
 
-`blinools.toml` configures blinools using TOML.
+`blinools` commands read their configuration from `blinools.toml`.
 
 ## Files
 
@@ -54,6 +54,28 @@ Default configuration:
 types = ["task", "bug"]
 wip_prefix = "wip-pr"
 review_prefix = "pr-review"
+```
+
+## The workspacer table
+
+### Workspacer options
+
+- `command` (string): Program that opens a selected workspace. It runs in the workspace directory.
+  The default is `"/usr/bin/vim"`.
+- `edit_command` (string): Program that edits the workspace list.
+  The default is `"/usr/bin/vim"`.
+- `workspaces` (string): Path to a text file with one workspace directory per line.
+  This is required to run Workspacer. Relative paths are resolved from the current working directory.
+
+Both programs can be specified by path or by executable name on `PATH`.
+
+### Examples
+
+```toml
+[workspacer]
+command = "/usr/bin/vim"
+edit_command = "/usr/bin/vim"
+workspaces = "/home/foo/workspaces.txt"
 ```
 
 ## The sandbox table

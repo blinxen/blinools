@@ -30,11 +30,6 @@ Delete the sandbox after it shuts down
 **--read-only**  
 Mount all shares read-only, overriding the configuration
 
-**-c**, **--config** *\<FILE\>*  
-Use FILE as the project configuration.
-
-This replaces ./blinools.toml. The global configuration is read first.
-
 **--no-hidden**  
 Disable hidden-path masking.
 
@@ -42,6 +37,11 @@ Access to these paths depends on read_only, read_only_paths, git_action and host
 
 **--hidden-as-read-only**  
 Expose hidden paths as read-only instead of masking them
+
+**-c**, **--config** *\<FILE\>*  
+Use FILE as the project configuration.
+
+This replaces ./blinools.toml. The global configuration is read first.
 
 **-v**, **--verbose**  
 Increase logging verbosity

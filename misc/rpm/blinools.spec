@@ -70,14 +70,14 @@ install -Dpm 0644 -t %{buildroot}%{_docdir}/%{name}/cli docs/cli/*.md
 %check
 # These tests spawn processes into new PID/mount namespaces and mount a fresh
 # /proc, which is not permitted inside mock/Copr build chroots.
-%cargo_test -- -- \
-    --skip sandbox::process::tests::a_failing_pre_exec_hook_fails_spawn \
-    --skip sandbox::process::tests::a_missing_binary_fails_spawn \
-    --skip sandbox::process::tests::an_isolated_process_waits_for_exec \
-    --skip sandbox::process::tests::the_exit_status_is_reported \
-    --skip sandbox::process::tests::the_process_is_pid_one_in_its_namespace \
-    --skip sandbox::process::tests::stdout_is_redirected \
-    --skip sandbox::process::tests::waiting_fails_when_the_process_exits_early
+%cargo_test --workspace -- -- \
+    --skip process::tests::a_failing_pre_exec_hook_fails_spawn \
+    --skip process::tests::a_missing_binary_fails_spawn \
+    --skip process::tests::an_isolated_process_waits_for_exec \
+    --skip process::tests::the_exit_status_is_reported \
+    --skip process::tests::the_process_is_pid_one_in_its_namespace \
+    --skip process::tests::stdout_is_redirected \
+    --skip process::tests::waiting_fails_when_the_process_exits_early
 %endif
 
 %changelog

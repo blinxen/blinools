@@ -1,0 +1,13 @@
+[package]
+name = "workspacer"
+version = "0.4.1"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+blinools-config = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+crossterm = { workspace = true, features = ["events"] }
+
+nucleo = { version = "0.5.0", default-features = false }

@@ -30,8 +30,8 @@ check *args: man cli-docs
     git diff --exit-code -- docs/cli
     test -z "$(git ls-files --others --exclude-standard -- docs/cli)"
     cargo fmt --all -- --check
-    cargo clippy --locked --all-targets --features man {{args}}
-    cargo test --locked {{args}}
+    cargo clippy --locked --workspace --all-targets --features man {{args}}
+    cargo test --locked --workspace {{args}}
     mandoc -Tlint -Werror docs/man/generated/*
 
 # Build the release binary.

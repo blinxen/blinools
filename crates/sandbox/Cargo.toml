@@ -1,0 +1,30 @@
+[package]
+name = "sandbox"
+version = "0.6.1"
+edition = "2024"
+rust-version = "1.91"
+license.workspace = true
+
+[dependencies]
+blinools-config = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+clap_complete = { workspace = true }
+garde = { workspace = true }
+ipnet = { workspace = true }
+libc = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+imago = { version = "0.2", default-features = false, features = ["sync"] }
+log = { version = "0.4", default-features = false }
+nftables = "0.6"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+tabled = { version = "0.22", default-features = false, features = ["derive"] }
+unicode-general-category = { version = "1", default-features = false }
+vte = { version = "0.15", default-features = false }
+walkdir = "2.5"
+
+[dev-dependencies]
+serial_test = { workspace = true }
+tempfile = { workspace = true }

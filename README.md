@@ -9,6 +9,8 @@ A collection of my various bash scripts converted into a Rust CLI (Linux only).
 | `blinools sandbox` | Create and manage microVM sandboxes. See [docs/sandbox.md](docs/sandbox.md). |
 | `blinools completions` | Generate shell completion scripts. |
 | `blinools worktree` | Common git worktree operations used during development. |
+| `blinools wetopla` | Plan weekly tasks by project. See the [Wetopla key mappings](crates/wetopla/README.md). |
+| `blinools workspacer` | Find and open workspaces. See the [Workspacer configuration](crates/workspacer/README.md#configuration). |
 
 Run `blinools --help` or `blinools <command> --help` for the options of each command.
 

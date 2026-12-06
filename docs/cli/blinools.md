@@ -37,6 +37,12 @@ Common git worktree operations used during development
 [blinools-sandbox(1)](blinools-sandbox.md)  
 Create and manage Linux microVM sandboxes
 
+[blinools-wetopla(1)](blinools-wetopla.md)  
+Plan weekly tasks by project in an interactive terminal
+
+[blinools-workspacer(1)](blinools-workspacer.md)  
+Find and open workspaces in an interactive terminal
+
 [blinools-completions(1)](blinools-completions.md)  
 Generate shell completion registration scripts
 
@@ -49,7 +55,7 @@ Generate shell completion registration scripts
 
 # CONFIGURATION
 
-Worktree and sandbox commands read a global configuration file, then ./blinools.toml. Both are optional. Use **-c FILE** or **--config FILE** to select a different project file. See [blinools.toml(5)](../configuration.md) for the options and for how the files are combined.
+**blinools** commands read a global configuration file, then ./blinools.toml. Both are optional. Use **-c FILE** or **--config FILE** to select a different project file. See [blinools.toml(5)](../configuration.md) for the options and for how the files are combined.
 
 # FILES
 
@@ -60,10 +66,10 @@ This file contains global configuration. See [blinools.toml(5)](../configuration
 This file contains project configuration. See [blinools.toml(5)](../configuration.md).
 
 *\$XDG_STATE_HOME/blinools/*  
-This directory contains persistent sandbox state. If XDG_STATE_HOME is unset or empty, blinools uses ~/.local/state/blinools/.
+This directory contains one subdirectory per **blinools** command that stores persistent state. If XDG_STATE_HOME is unset or empty, blinools uses ~/.local/state/blinools/.
 
 *\$XDG_RUNTIME_DIR/blinools/*  
-This directory contains runtime sockets, locks and other sandbox files. If XDG_RUNTIME_DIR is unset or empty, blinools uses /run/user/UID/blinools/.
+This directory contains per-command runtime files such as sockets and locks for **blinools** commands. If XDG_RUNTIME_DIR is unset or empty, blinools uses /run/user/UID/blinools/.
 
 # ENVIRONMENT
 
@@ -102,4 +108,4 @@ blinools is licensed under GPL-3.0-or-later. See LICENSE for the full text.
 
 # SEE ALSO
 
-[blinools-completions(1)](blinools-completions.md), [blinools-sandbox(1)](blinools-sandbox.md), [blinools-sandbox-attach-share(1)](blinools-sandbox-attach-share.md), [blinools-sandbox-create(1)](blinools-sandbox-create.md), [blinools-sandbox-delete(1)](blinools-sandbox-delete.md), [blinools-sandbox-detach-share(1)](blinools-sandbox-detach-share.md), [blinools-sandbox-prune(1)](blinools-sandbox-prune.md), [blinools-sandbox-ps(1)](blinools-sandbox-ps.md), [blinools-sandbox-shutdown(1)](blinools-sandbox-shutdown.md), [blinools-worktree(1)](blinools-worktree.md), [blinools-worktree-review(1)](blinools-worktree-review.md), [blinools-worktree-wip(1)](blinools-worktree-wip.md), [blinools.toml(5)](../configuration.md)
+[blinools-completions(1)](blinools-completions.md), [blinools-sandbox(1)](blinools-sandbox.md), [blinools-sandbox-attach-share(1)](blinools-sandbox-attach-share.md), [blinools-sandbox-create(1)](blinools-sandbox-create.md), [blinools-sandbox-delete(1)](blinools-sandbox-delete.md), [blinools-sandbox-detach-share(1)](blinools-sandbox-detach-share.md), [blinools-sandbox-prune(1)](blinools-sandbox-prune.md), [blinools-sandbox-ps(1)](blinools-sandbox-ps.md), [blinools-sandbox-shutdown(1)](blinools-sandbox-shutdown.md), [blinools-wetopla(1)](blinools-wetopla.md), [blinools-workspacer(1)](blinools-workspacer.md), [blinools-worktree(1)](blinools-worktree.md), [blinools-worktree-review(1)](blinools-worktree-review.md), [blinools-worktree-wip(1)](blinools-worktree-wip.md), [blinools.toml(5)](../configuration.md)

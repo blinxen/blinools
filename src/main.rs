@@ -1,12 +1,8 @@
-mod config;
 #[cfg(feature = "man")]
 mod man;
-mod sandbox;
-mod worktree;
-
-use std::io::IsTerminal;
 
 use anyhow::Context;
+use blinools_config::Options;
 use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::{CompleteEnv, Shell, env::Shells};
 
@@ -21,14 +17,8 @@ struct Cli {
     #[command(subcommand)]
     command: Commands,
 
-    /// Use FILE as the project configuration.
-    ///
-    /// This replaces ./blinools.toml. The global configuration is read first.
-    #[arg(short = 'c', long = "config", global = true, value_name = "FILE")]
-    config_file: Option<String>,
-
     #[command(flatten)]
-    verbosity: clap_verbosity_flag::Verbosity,
+    options: Options,
 }
 
 #[derive(Subcommand)]
@@ -54,6 +44,12 @@ enum Commands {
         command: sandbox::Command,
     },
 
+    /// Plan weekly tasks by project in an interactive terminal.
+    Wetopla,
+
+    /// Find and open workspaces in an interactive terminal.
+    Workspacer,
+
     /// Generate shell completion registration scripts.
     ///
     /// Source the output in the selected shell to enable dynamic completion.
@@ -74,23 +70,14 @@ fn main() -> Result<(), anyhow::Error> {
     CompleteEnv::with_factory(Cli::command).complete();
 
     let args = Cli::parse();
-    env_logger::Builder::new()
-        .filter_level(args.verbosity.into())
-        .init();
+    args.options.init_logging();
 
     match args.command {
-        Commands::Worktree { command } => {
-            let config = config::parse_config(args.config_file.as_ref())?;
-            worktree::handle(command, &config.worktree)?;
-        }
-        Commands::Sandbox { command } => {
-            if !std::io::stdin().is_terminal() {
-                eprintln!("This command requires an interactive terminal session");
-                std::process::exit(1);
-            }
-            let config = config::parse_config(args.config_file.as_ref())?;
-            config::setup_dirs()?;
-            sandbox::handle(command, config.sandbox)?
+        Commands::Worktree { command } => worktree::run(command, args.options.config_file())?,
+        Commands::Sandbox { command } => sandbox::run(command, args.options.config_file())?,
+        Commands::Wetopla => wetopla::run().context("running the weekly task planner")?,
+        Commands::Workspacer => {
+            workspacer::run(args.options.config_file()).context("running the workspace manager")?
         }
         Commands::Completions { shell } => {
             let shell = shell.to_string();

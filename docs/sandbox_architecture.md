@@ -180,8 +180,8 @@ determined by that share's settings and any `.git` entry found during its own sc
 
 | Path | Contents | Lifetime |
 | --- | --- | --- |
-| `$XDG_RUNTIME_DIR/blinools/<name>/` (or `/run/user/<uid>/blinools/<name>/`) | Hypervisor control socket and log, passt socket, `pasta.pid`, `blinools.pid`, virtiofsd sockets, hotplugged share PID files, and helper logs (`passt.log`, `pasta.log`, `vfsd-<share>.log`) | Processes owned by `create` remove their registered sockets and PID files on normal cleanup. The directory and logs remain until deletion or pruning. |
-| `$XDG_RUNTIME_DIR/blinools/<name>.lock` | Empty lock file used while an operation holds the sandbox lock | Removed when the holder exits normally, a crash can leave an unlocked file |
-| `$XDG_STATE_HOME/blinools/<name>/` (or `~/.local/state/blinools/<name>/`) | qcow2 overlay storing changes to the guest root disk | Persists across boots, deletion or pruning removes it, and `--recreate` replaces it |
+| `$XDG_RUNTIME_DIR/blinools/sandbox/<name>/` (or `/run/user/<uid>/blinools/sandbox/<name>/`) | Hypervisor control socket and log, passt socket, `pasta.pid`, `blinools.pid`, virtiofsd sockets, hotplugged share PID files, and helper logs (`passt.log`, `pasta.log`, `vfsd-<share>.log`) | Processes owned by `create` remove their registered sockets and PID files on normal cleanup. The directory and logs remain until deletion or pruning. |
+| `$XDG_RUNTIME_DIR/blinools/sandbox/<name>.lock` | Empty lock file used while an operation holds the sandbox lock | Removed when the holder exits normally, a crash can leave an unlocked file |
+| `$XDG_STATE_HOME/blinools/sandbox/<name>/` (or `~/.local/state/blinools/sandbox/<name>/`) | qcow2 overlay storing changes to the guest root disk | Persists across boots, deletion or pruning removes it, and `--recreate` replaces it |
 
 `--delete-after-shutdown` deletes the sandbox after the attached create command finishes.
