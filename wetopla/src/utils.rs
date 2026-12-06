@@ -134,8 +134,12 @@ pub fn build_row(contents: Vec<(&str, usize)>) -> StyledContent<String> {
     let mut row = String::new();
 
     for (content, space) in contents {
-        row.push_str(content);
-        row.push_str(&" ".repeat(space - content.len()));
+        let mut end = content.len().min(space);
+        while !content.is_char_boundary(end) {
+            end -= 1;
+        }
+        row.push_str(&content[..end]);
+        row.push_str(&" ".repeat(space - end));
     }
 
     row.stylize()

@@ -134,14 +134,8 @@ impl Widget for TaskContainer {
         let visible_rows = usize::from(task_list_area.height.saturating_sub(1));
         for (i, task) in self.tasks.iter().take(visible_rows).enumerate() {
             let mut styled_task = build_row(vec![
-                (
-                    if task.title.len() > title_column_space - 1 {
-                        &task.title[..title_column_space - 1]
-                    } else {
-                        &task.title
-                    },
-                    title_column_space,
-                ),
+                (&task.title, title_column_space - 1),
+                ("", 1),
                 (&task.done.to_string(), done_column_space),
                 (
                     &task.created_at.format("%d.%m.%Y %H:%M:%S").to_string(),
