@@ -96,8 +96,14 @@ impl Widget for TaskContainer {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
         let mut selected_task_content = String::new();
 
-        // Calculate list and content areas
-        let (task_list_area, task_content_area) = split_rect_by_height(&self.rect(available_area));
+        // The preview needs an interior row in addition to its two border rows.
+        let area = self.rect(available_area);
+        let (task_list_area, task_content_area) = if area.height >= 7 {
+            let (list, content) = split_rect_by_height(&area);
+            (list, Some(content))
+        } else {
+            (area, None)
+        };
         // Draw border for tasks
         border(
             buffer,
@@ -156,6 +162,10 @@ impl Widget for TaskContainer {
                 styled_task,
             );
         }
+
+        let Some(task_content_area) = task_content_area else {
+            return;
+        };
 
         // Draw border for task content
         border(
