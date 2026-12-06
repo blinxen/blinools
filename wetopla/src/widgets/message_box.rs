@@ -1,5 +1,5 @@
 use crossterm::event::{KeyCode, KeyEvent};
-use crossterm::style::{ContentStyle, StyledContent, Stylize};
+use crossterm::style::{StyledContent, Stylize};
 
 use crate::buffer::Buffer;
 use crate::utils::border;
@@ -38,9 +38,9 @@ impl MessageBox {
 
     fn style_button(label: String, selected: bool) -> StyledContent<String> {
         if selected {
-            StyledContent::new(ContentStyle::new().black().on_white(), label)
+            label.black().on_white().bold()
         } else {
-            StyledContent::new(ContentStyle::new().reset().on_white(), label)
+            label.stylize()
         }
     }
 }
