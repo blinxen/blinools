@@ -23,12 +23,10 @@ pub fn prepare_terminal() -> Result<(), Error> {
 // Cleanup work that needs to be done after exiting the application
 // This can include reseting the screen, re-enabling some terminal features etc.
 pub fn restore_terminal() -> Result<(), Error> {
-    disable_raw_mode()?;
-
-    execute!(stdout(), LeaveAlternateScreen, DisableMouseCapture)?;
-    execute!(stdout(), cursor::Show)?;
-
-    Ok(())
+    let raw_mode = disable_raw_mode();
+    let screen = execute!(stdout(), LeaveAlternateScreen, DisableMouseCapture);
+    let cursor = execute!(stdout(), cursor::Show);
+    raw_mode.and(screen).and(cursor)
 }
 
 // Return the terminal size as a Rect
