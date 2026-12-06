@@ -25,6 +25,11 @@ pub fn border(
     header: Option<StyledContent<String>>,
     footer: Option<StyledContent<String>>,
 ) {
+    let background = " ".repeat(usize::from(area.width)).stylize();
+    for offset in 0..area.height {
+        buffer.write_string(area.x, area.y + offset, background.clone());
+    }
+
     let line_color = if focused { Color::Yellow } else { Color::Reset };
     let first_line = build_border_line('┌', '┐', '─', area.width);
     let last_line = build_border_line('└', '┘', '─', area.width);
