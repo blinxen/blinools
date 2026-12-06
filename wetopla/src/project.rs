@@ -170,8 +170,8 @@ impl Widget for ProjectContainer {
                     } else {
                         &project.title
                     },
-                    available_area.width as usize - 5
-                )
+                    available_area.width as usize - 5,
+                ),
             ])
             .white();
 

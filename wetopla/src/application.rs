@@ -15,8 +15,8 @@ use crate::widgets::message_box::MessageBox;
 use crate::widgets::{ContainerWidget, PopupWidget};
 use crossterm::event::Event as CrosstermEvent;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use crossterm::style::Stylize;
 use crossterm::style::StyledContent;
+use crossterm::style::Stylize;
 
 const MAX_LOG_DURATION: u8 = 3;
 
@@ -116,12 +116,22 @@ impl TodoApp {
 
     fn mode(&self, length: u16) -> StyledContent<String> {
         match self.input_mode {
-            InputMode::Normal => build_row(vec![("INPUT", length as usize)]).black().on_cyan(),
-            InputMode::Insert => build_row(vec![("INSERT", length as usize)]).black().on_green(),
-            InputMode::Rename => build_row(vec![("RENAME", length as usize)]).black().on_red(),
-            InputMode::Save => build_row(vec![("SAVE", length as usize)]).black().on_magenta(),
+            InputMode::Normal => build_row(vec![("INPUT", length as usize)])
+                .black()
+                .on_cyan(),
+            InputMode::Insert => build_row(vec![("INSERT", length as usize)])
+                .black()
+                .on_green(),
+            InputMode::Rename => build_row(vec![("RENAME", length as usize)])
+                .black()
+                .on_red(),
+            InputMode::Save => build_row(vec![("SAVE", length as usize)])
+                .black()
+                .on_magenta(),
             InputMode::Quit => build_row(vec![("QUIT", length as usize)]).black().on_grey(),
-            InputMode::Delete => build_row(vec![("DELETE", length as usize)]).black().on_grey(),
+            InputMode::Delete => build_row(vec![("DELETE", length as usize)])
+                .black()
+                .on_grey(),
         }
     }
 
@@ -161,11 +171,8 @@ impl TodoApp {
         self.tasks.render(&mut self.buffer, &tasks_area);
 
         // Draw mode
-        self.buffer.write_string(
-            area.x,
-            area.height - 2,
-            self.mode(area.width),
-        );
+        self.buffer
+            .write_string(area.x, area.height - 2, self.mode(area.width));
 
         // Draw log line
         self.buffer.write_string(
