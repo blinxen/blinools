@@ -47,23 +47,30 @@ impl MessageBox {
 
 impl Widget for MessageBox {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        let area = self.rect(available_area);
+        let mut area = self.rect(available_area);
         // Draw border
-        border(buffer, &area, true, String::new(), None, None);
+        border(buffer, &mut area, true, String::new(), None, None);
         // Draw message box
+        let question_width = self.question.chars().count() as u16;
+        let question_x = area.x + area.width.saturating_sub(question_width) / 2;
         buffer.write_string(
-            area.x + (area.width / 2) - (self.question.len() as u16 / 2),
+            &area,
+            question_x,
             area.y + area.height / 3,
             self.question.clone().yellow(),
         );
+        let button_y = area.y + area.height.saturating_sub(1);
+        let button_margin = 9;
         buffer.write_string(
-            area.x + 10,
-            area.y + (area.height * 80 / 100),
+            &area,
+            area.x + button_margin,
+            button_y,
             Self::style_button(String::from("Yes"), self.selected == Button::Ok),
         );
         buffer.write_string(
-            area.x + area.width - 10,
-            area.y + (area.height * 80 / 100),
+            &area,
+            area.x + area.width.saturating_sub(button_margin),
+            button_y,
             Self::style_button(String::from("No"), self.selected == Button::No),
         );
     }

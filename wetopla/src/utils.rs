@@ -13,13 +13,10 @@ pub struct Rect {
     pub width: u16,
 }
 
-// Draw border on a specific area
-// Widget can use this function to draw borders
+// Draw the border and leave only the content area in the rectangle.
 pub fn border(
     buffer: &mut Buffer,
-    // TODO: Maybe we should pass a mutable reference here because the buffer will make the area
-    // smaller. This function can update the area with the new boundries
-    area: &Rect,
+    area: &mut Rect,
     focused: bool,
     title: String,
     header: Option<StyledContent<String>>,
@@ -31,7 +28,7 @@ pub fn border(
 
     let background = " ".repeat(usize::from(area.width)).stylize();
     for offset in 0..area.height {
-        buffer.write_string(area.x, area.y + offset, background.clone());
+        buffer.write_string(area, area.x, area.y + offset, background.clone());
     }
 
     let line_color = if focused { Color::Yellow } else { Color::Reset };
@@ -43,22 +40,24 @@ pub fn border(
 
     // Draw Header
     if let Some(header) = header {
-        buffer.write_string(area.x, area.y, header);
+        buffer.write_string(area, area.x, area.y, header);
     }
 
     // Draw first line with nice curves
     let y = area.y + top_offset;
-    buffer.write_string(area.x, y, first_line.with(line_color));
+    buffer.write_string(area, area.x, y, first_line.with(line_color));
     draw_border_title(buffer, area, y, title);
 
     // Draw vertical lines only on the left most and right most column
     for i in 1..area.height - top_offset - bottom_offset {
         buffer.write_string(
+            area,
             area.x,
             area.y + top_offset + i,
             String::from("│").with(line_color),
         );
         buffer.write_string(
+            area,
             area.x + area.width - 1,
             area.y + top_offset + i,
             String::from("│").with(line_color),
@@ -66,6 +65,7 @@ pub fn border(
     }
     // Draw last line with nice curves
     buffer.write_string(
+        area,
         area.x,
         area.y + area.height - 1 - bottom_offset,
         last_line.with(line_color),
@@ -73,8 +73,13 @@ pub fn border(
 
     // Draw footer
     if let Some(footer) = footer {
-        buffer.write_string(area.x, area.y + area.height - 1, footer);
+        buffer.write_string(area, area.x, area.y + area.height - 1, footer);
     }
+
+    area.x = area.x.saturating_add(1);
+    area.y = area.y.saturating_add(top_offset + 1);
+    area.width = area.width.saturating_sub(2);
+    area.height = area.height.saturating_sub(2 + top_offset + bottom_offset);
 }
 
 fn draw_border_title(buffer: &mut Buffer, area: &Rect, y: u16, mut title: String) {
@@ -89,11 +94,19 @@ fn draw_border_title(buffer: &mut Buffer, area: &Rect, y: u16, mut title: String
     }
 
     let title_width = title.chars().count() as u16;
-    buffer.write_string(area.x + (area.width - title_width) / 2, y, title.bold());
+    buffer.write_string(
+        area,
+        area.x + (area.width - title_width) / 2,
+        y,
+        title.bold(),
+    );
 }
 
 // Helper method to help building borders easier
 fn build_border_line(first: char, last: char, middle: char, length: u16) -> String {
+    if length == 1 {
+        return first.to_string();
+    }
     let mut line = String::new();
     line.push(first);
     for _ in 0..length - 2 {

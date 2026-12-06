@@ -144,6 +144,7 @@ impl TodoApp {
         if area.width < 80 || area.height < 8 {
             if area.width > 0 && area.height > 0 {
                 self.buffer.write_string(
+                    &area,
                     area.x,
                     area.y,
                     "Resize terminal to at least 80x8".to_owned().yellow(),
@@ -172,10 +173,11 @@ impl TodoApp {
 
         // Draw mode
         self.buffer
-            .write_string(area.x, area.height - 2, self.mode(area.width));
+            .write_string(&area, area.x, area.height - 2, self.mode(area.width));
 
         // Draw log line
         self.buffer.write_string(
+            &area,
             area.x,
             area.height - 1,
             build_row(vec![(&self.log_message, area.width as usize - 2)]),

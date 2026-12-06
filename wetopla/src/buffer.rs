@@ -40,42 +40,29 @@ impl Buffer {
         ]
     }
 
-    fn relative_cell_position(&self, x: u16, y: u16) -> (usize, usize) {
-        if x < self.area.x {
-            panic!("x ({}) cannot be smaller than {}", x, self.area.x);
-        }
-
-        if y < self.area.y {
-            panic!("y ({}) cannot be smaller than {}", y, self.area.y);
-        }
-
-        let (x, y) = (x - self.area.x, y - self.area.y);
-
-        if y >= self.area.height {
-            panic!(
-                "Y coordinate outside of useable area ({} > {})",
-                y, self.area.height
-            )
-        }
-
-        if x >= self.area.width {
-            panic!(
-                "X coordinate outside of useable area ({} > {})",
-                x, self.area.width
-            )
-        }
-
-        (x as usize, y as usize)
-    }
-
-    pub fn write_string(&mut self, x: u16, y: u16, content: StyledContent<String>) {
-        let (x, y) = self.relative_cell_position(x, y);
-        for (i, char) in content.content().chars().enumerate() {
-            if self.current.len() > y && self.current[y].len() > x + i {
-                self.current[y][x + i] = StyledContent::new(*content.style(), char);
-            } else {
-                break;
+    pub fn write_string(
+        &mut self,
+        local_area: &Rect,
+        x: u16,
+        y: u16,
+        content: StyledContent<String>,
+    ) {
+        let global_area = &self.area;
+        // for now skip writes that would be outside the local / global boundry
+        for area in [local_area, global_area] {
+            if x < area.x || y < area.y || x - area.x >= area.width || y - area.y >= area.height {
+                return;
             }
+        }
+
+        let local_width = local_area.width - (x - local_area.x);
+        let global_width = global_area.width - (x - global_area.x);
+        let width = usize::from(local_width.min(global_width));
+        let row = &mut self.current[usize::from(y - global_area.y)];
+        let start = usize::from(x - global_area.x);
+        let cells = &mut row[start..start + width];
+        for (cell, character) in cells.iter_mut().zip(content.content().chars()) {
+            *cell = StyledContent::new(*content.style(), character);
         }
     }
 

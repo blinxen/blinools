@@ -31,10 +31,10 @@ impl LineInput {
 
 impl Widget for LineInput {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        let area = self.rect(available_area);
+        let mut area = self.rect(available_area);
         border(
             buffer,
-            &area,
+            &mut area,
             true,
             String::from("Insert value here"),
             None,
@@ -42,15 +42,16 @@ impl Widget for LineInput {
         );
         // TODO: Make this more user friendly by adding a blinking cursor
         // https://docs.rs/crossterm/latest/crossterm/cursor/enum.SetCursorStyle.html#variant.BlinkingBar
-        let mut start = self.input.len().saturating_sub(usize::from(area.width - 2));
+        let mut start = self.input.len().saturating_sub(usize::from(area.width));
         // splitting a UTF-8 char at random can break it, so we advance until we arrive at the
         // next boundary
         while !self.input.is_char_boundary(start) {
             start += 1;
         }
         buffer.write_string(
-            area.x + 1,
-            area.y + area.height - 2,
+            &area,
+            area.x,
+            area.y,
             self.input[start..].to_string().reset(),
         );
     }

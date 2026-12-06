@@ -96,7 +96,7 @@ impl Widget for TaskContainer {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
         // The preview needs an interior row in addition to its two border rows.
         let area = self.rect(available_area);
-        let (task_list_area, task_content_area) = if area.height >= 7 {
+        let (mut task_list_area, task_content_area) = if area.height >= 7 {
             let (list, content) = split_rect_by_height(&area);
             (list, Some(content))
         } else {
@@ -105,7 +105,7 @@ impl Widget for TaskContainer {
         // Draw border for tasks
         border(
             buffer,
-            &task_list_area,
+            &mut task_list_area,
             self.is_focused(),
             String::from("Tasks"),
             None,
@@ -115,7 +115,7 @@ impl Widget for TaskContainer {
         let done_column_space: usize = 10;
         let created_at_column_space: usize = 19;
         let title_column_space =
-            (task_list_area.width - 2) as usize - created_at_column_space - done_column_space;
+            usize::from(task_list_area.width) - created_at_column_space - done_column_space;
 
         // Draw header
         let header = build_row(vec![
@@ -123,10 +123,15 @@ impl Widget for TaskContainer {
             ("Done", done_column_space),
             ("Created At", created_at_column_space),
         ]);
-        buffer.write_string(task_list_area.x + 1, task_list_area.y + 1, header.bold());
+        buffer.write_string(
+            &task_list_area,
+            task_list_area.x,
+            task_list_area.y,
+            header.bold(),
+        );
 
         // Draw tasks
-        let visible_rows = usize::from(task_list_area.height.saturating_sub(3));
+        let visible_rows = usize::from(task_list_area.height.saturating_sub(1));
         for (i, task) in self.tasks.iter().take(visible_rows).enumerate() {
             let mut styled_task = build_row(vec![
                 (
@@ -155,20 +160,21 @@ impl Widget for TaskContainer {
             }
 
             buffer.write_string(
-                task_list_area.x + 1,
-                task_list_area.y + 2 + i as u16,
+                &task_list_area,
+                task_list_area.x,
+                task_list_area.y + 1 + i as u16,
                 styled_task,
             );
         }
 
-        let Some(task_content_area) = task_content_area else {
+        let Some(mut task_content_area) = task_content_area else {
             return;
         };
 
         // Draw border for task content
         border(
             buffer,
-            &task_content_area,
+            &mut task_content_area,
             false,
             String::from("Content"),
             None,
@@ -184,15 +190,14 @@ impl Widget for TaskContainer {
         for (i, line) in task
             .content
             .lines()
-            .take(task_content_area.height as usize - 2)
+            .take(usize::from(task_content_area.height))
             .enumerate()
         {
             buffer.write_string(
-                task_content_area.x + 1,
-                task_content_area.y + 1 + i as u16,
-                line[..line.len().min(task_content_area.width as usize - 2)]
-                    .to_string()
-                    .reset(),
+                &task_content_area,
+                task_content_area.x,
+                task_content_area.y + i as u16,
+                line.to_owned().reset(),
             );
         }
     }

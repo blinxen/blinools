@@ -1,7 +1,7 @@
 use crate::application::TodoApp;
 use crate::buffer::Buffer;
 use crate::task::Task;
-use crate::utils::{Rect, border, build_row};
+use crate::utils::{Rect, border};
 use crate::widgets::{ContainerWidget, Widget};
 use chrono::Local;
 use crossterm::style::Stylize;
@@ -152,34 +152,28 @@ impl Widget for ProjectContainer {
     }
 
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        let area = self.rect(available_area);
+        let mut area = self.rect(available_area);
         border(
             buffer,
-            &area,
+            &mut area,
             self.is_focused(),
             String::from("Projects"),
             None,
             None,
         );
-        let visible_rows = usize::from(area.height.saturating_sub(2));
-        for (i, project) in self.projects.iter().take(visible_rows).enumerate() {
-            let mut styled_project = build_row(vec![
-                (&format!("{}: ", i), 3),
-                (
-                    if project.title.len() > area.width as usize - 5 {
-                        &project.title[..area.width as usize - 5]
-                    } else {
-                        &project.title
-                    },
-                    available_area.width as usize - 5,
-                ),
-            ])
-            .white();
+        let title_width = usize::from(area.width.saturating_sub(3));
+        for (i, project) in self
+            .projects
+            .iter()
+            .take(usize::from(area.height))
+            .enumerate()
+        {
+            let mut styled_project = format!("{i}: {:title_width$}", project.title).white();
 
             if i == self.selected {
                 styled_project = styled_project.black().on_white();
             }
-            buffer.write_string(area.x + 1, area.y + 1 + i as u16, styled_project);
+            buffer.write_string(&area, area.x, area.y + i as u16, styled_project);
         }
     }
 }
