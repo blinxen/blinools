@@ -202,19 +202,20 @@ impl TodoApp {
 
     async fn handle_key_event(&mut self, key: &KeyEvent) {
         // Handle keys with modifiers
-        if self.input_mode == InputMode::Normal {
-            if let KeyEvent {
-                code: KeyCode::Char('s'),
-                modifiers: KeyModifiers::CONTROL,
-                ..
-            } = key
-            {
-                if self.dirty {
-                    self.input_mode = InputMode::Save;
-                    self.message_box
-                        .set_question("Are you sure that you want to save?");
+        if self.input_mode == InputMode::Normal
+            && self.dirty
+            && matches!(
+                key,
+                KeyEvent {
+                    code: KeyCode::Char('s'),
+                    modifiers: KeyModifiers::CONTROL,
+                    ..
                 }
-            }
+            )
+        {
+            self.input_mode = InputMode::Save;
+            self.message_box
+                .set_question("Are you sure that you want to save?");
         }
 
         // Handle keys without modifier
@@ -492,14 +493,14 @@ impl TodoApp {
     }
 
     pub fn import_projects(&mut self) {
-        let data_file = OpenOptions::new().read(true).open(self.data_path());
+        let Ok(data_file) = OpenOptions::new().read(true).open(self.data_path()) else {
+            return;
+        };
 
-        if let Ok(data_file) = data_file {
-            if let Ok(reader) = serde_json::from_reader(data_file) {
-                self.projects = reader;
-                self.projects.set_focus(true);
-                self.update_tasks();
-            }
+        if let Ok(reader) = serde_json::from_reader(data_file) {
+            self.projects = reader;
+            self.projects.set_focus(true);
+            self.update_tasks();
         }
     }
 }
