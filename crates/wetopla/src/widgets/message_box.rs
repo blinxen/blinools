@@ -1,10 +1,8 @@
 use crossterm::event::{KeyCode, KeyEvent};
 use crossterm::style::{StyledContent, Stylize};
+use terminal::{Buffer, Rect, border};
 
-use crate::buffer::Buffer;
-use crate::utils::border;
 use crate::widgets::PopupWidget;
-use crate::widgets::Rect;
 use crate::widgets::Widget;
 
 #[derive(PartialEq)]

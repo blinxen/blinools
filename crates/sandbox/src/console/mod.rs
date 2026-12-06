@@ -4,11 +4,12 @@ mod signals;
 
 use crate::events::{EventReceiver, VmEvent};
 use std::io::{self, IsTerminal};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
 
 use anyhow::Context;
+use terminal::{RawMode, copy_window_size, set_raw_mode};
 
 use crate::console::queue::FilteredQueue;
 use crate::console::signals::Signals;
@@ -36,7 +37,7 @@ pub struct ConsoleIo {
 pub struct Console {
     master: OwnedFd,
     slave: Option<OwnedFd>,
-    raw_mode: Option<RawMode>,
+    raw_mode: Option<RawMode<io::Stdin>>,
     non_blocking: Vec<NonBlockingFd>,
     signals_mask: Option<Signals>,
 }
@@ -66,15 +67,17 @@ impl Console {
             }
         }
 
+        let master = unsafe { OwnedFd::from_raw_fd(master) };
+        let slave = unsafe { OwnedFd::from_raw_fd(slave) };
+        set_raw_mode(slave.as_fd())?;
         let mut console = Console {
-            master: unsafe { OwnedFd::from_raw_fd(master) },
-            slave: Some(unsafe { OwnedFd::from_raw_fd(slave) }),
+            master,
+            slave: Some(slave),
             raw_mode: None,
             non_blocking: Vec::new(),
             signals_mask: None,
         };
 
-        make_raw(slave)?;
         console.refresh_window_size();
         console.signals_mask = Some(Signals::install_handlers_and_mask()?);
 
@@ -82,13 +85,7 @@ impl Console {
     }
 
     fn refresh_window_size(&self) {
-        unsafe {
-            let mut size: libc::winsize = std::mem::zeroed();
-            if libc::ioctl(std::io::stdin().as_raw_fd(), libc::TIOCGWINSZ, &mut size) != 0 {
-                return;
-            }
-            libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &size);
-        }
+        copy_window_size(io::stdin().as_fd(), self.master.as_fd());
     }
 
     pub fn take_slave(&mut self) -> Result<ConsoleIo, anyhow::Error> {
@@ -119,8 +116,9 @@ impl Console {
     ) -> Result<ConsoleExit, anyhow::Error> {
         // Put stdin in raw mode so we can let the guest do whatever he wants
         // Not quite, we have some filtering
-        if std::io::stdin().is_terminal() {
-            self.raw_mode = Some(RawMode::enable(std::io::stdin().as_raw_fd())?);
+        let stdin = io::stdin();
+        if stdin.is_terminal() {
+            self.raw_mode = Some(RawMode::enable(stdin)?);
         }
         // Until we are done, neither master nor stdout should block
         self.non_blocking
@@ -311,25 +309,6 @@ impl Drop for Console {
     }
 }
 
-/// Puts a terminal into raw mode and restores the previous settings when dropped.
-struct RawMode {
-    fd: RawFd,
-    original: libc::termios,
-}
-
-impl RawMode {
-    fn enable(fd: RawFd) -> Result<Self, anyhow::Error> {
-        let original = make_raw(fd)?;
-        Ok(RawMode { fd, original })
-    }
-}
-
-impl Drop for RawMode {
-    fn drop(&mut self) {
-        unsafe { libc::tcsetattr(self.fd, libc::TCSANOW, &self.original) };
-    }
-}
-
 struct NonBlockingFd {
     fd: RawFd,
     original: libc::c_int,
@@ -364,22 +343,6 @@ fn pollfd(fd: RawFd, events: libc::c_short) -> libc::pollfd {
         events,
         revents: 0,
     }
-}
-
-fn make_raw(fd: RawFd) -> Result<libc::termios, anyhow::Error> {
-    let mut original: libc::termios = unsafe { std::mem::zeroed() };
-    unsafe {
-        if libc::tcgetattr(fd, &mut original) != 0 {
-            return Err(io::Error::last_os_error()).context("reading terminal settings");
-        }
-        let mut settings = original;
-        libc::cfmakeraw(&mut settings);
-        if libc::tcsetattr(fd, libc::TCSANOW, &settings) != 0 {
-            return Err(io::Error::last_os_error()).context("switching the terminal to raw mode");
-        }
-    }
-
-    Ok(original)
 }
 
 fn read(fd: RawFd, buffer: &mut [u8]) -> io::Result<usize> {

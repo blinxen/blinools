@@ -1,17 +1,5 @@
-use crate::buffer::Buffer;
+use crate::{Buffer, Rect};
 use crossterm::style::{Color, StyledContent, Stylize};
-
-// A Rect is a description of an area where:
-// * x and y are the coordinates for the top left corner
-// * width is the max value that x can get to
-// * height is the max value that y can get to
-#[derive(Clone, PartialEq)]
-pub struct Rect {
-    pub x: u16,
-    pub y: u16,
-    pub height: u16,
-    pub width: u16,
-}
 
 // Draw the border and leave only the content area in the rectangle.
 pub fn border(
@@ -117,18 +105,6 @@ fn build_border_line(first: char, last: char, middle: char, length: u16) -> Stri
     line
 }
 
-pub fn split_rect_by_height(rect: &Rect) -> (Rect, Rect) {
-    let height = rect.height / 2;
-    let mut one = rect.clone();
-    let mut two = rect.clone();
-
-    one.height = height + 1;
-    two.y += one.height;
-    two.height = rect.height - one.height;
-
-    (one, two)
-}
-
 // Build a row that will be displayed in a container
 pub fn build_row(contents: Vec<(&str, usize)>) -> StyledContent<String> {
     let mut row = String::new();
@@ -143,4 +119,18 @@ pub fn build_row(contents: Vec<(&str, usize)>) -> StyledContent<String> {
     }
 
     row.stylize()
+}
+
+pub fn build_line(content: &str, line_length: usize, filler: &str) -> String {
+    let mut line = String::new();
+
+    if content.len() >= line_length {
+        content[..line_length - 3].clone_into(&mut line);
+        line.push_str(">>>");
+    } else {
+        line.push_str(content);
+        line.push_str(&filler.repeat(line_length - content.len()));
+    }
+
+    line
 }

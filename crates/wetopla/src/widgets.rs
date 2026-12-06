@@ -1,8 +1,8 @@
 pub mod line_input;
 pub mod message_box;
 
-use crate::{buffer::Buffer, utils::Rect};
 use crossterm::event::KeyEvent;
+use terminal::{Buffer, Rect};
 
 pub trait Widget {
     // Render the widget

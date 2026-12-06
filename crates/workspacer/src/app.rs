@@ -1,10 +1,7 @@
-use crate::buffer::Buffer;
 use crate::workspaces::{self, Workspace};
-use crate::{terminal, utils};
 use blinools_config::workspacer::Config;
 use crossterm::event::{KeyCode, KeyModifiers};
 use crossterm::style::{ContentStyle, StyledContent, Stylize};
-use crossterm::{ExecutableCommand, QueueableCommand, cursor};
 use nucleo::Nucleo;
 use nucleo::pattern::{CaseMatching, Normalization};
 use std::io::Error as IOError;
@@ -12,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use terminal::{Buffer, Session, border, build_line};
 
 fn init_matcher(workspace_list: &Path) -> Nucleo<Workspace> {
     let workspaces = workspaces::read_workspaces(workspace_list);
@@ -34,7 +32,8 @@ fn init_matcher(workspace_list: &Path) -> Nucleo<Workspace> {
     matcher
 }
 
-pub struct App {
+pub struct App<'a> {
+    session: &'a mut Session,
     config: Config,
     workspace_list: PathBuf,
     selected_workspace: usize,
@@ -46,8 +45,9 @@ pub struct App {
     pub quit: bool,
 }
 
-impl App {
-    pub fn new(config: Config, workspace_list: PathBuf) -> Self {
+impl<'a> App<'a> {
+    pub fn new(config: Config, workspace_list: PathBuf, session: &'a mut Session) -> Self {
+        let size = session.size().expect("Could not determine terminal size");
         App {
             matcher: init_matcher(&workspace_list),
             config,
@@ -55,7 +55,8 @@ impl App {
             selected_workspace: 0,
             error_line: String::new(),
             error_line_reset_time: Duration::new(0, 0),
-            buffer: Buffer::new(terminal::size()),
+            buffer: Buffer::new(size.resize(size.width / 2, size.height / 2)),
+            session,
             quit: false,
             search_query: String::new(),
         }
@@ -71,15 +72,19 @@ impl App {
 
     pub fn render(&mut self) -> Result<(), IOError> {
         let mut top_line_offset = 0;
-        let area = terminal::size();
+        let size = self
+            .session
+            .size()
+            .expect("Could not determine terminal size");
+        let area = size.resize(size.width / 2, size.height / 2);
         self.matcher.tick(10);
         self.buffer.resize(&area);
-        self.buffer.stdout.queue(cursor::Hide)?;
 
         // Draw border
-        utils::border(
+        let mut content_area = area.clone();
+        border(
             &mut self.buffer,
-            &area,
+            &mut content_area,
             true,
             String::from("WORKSPACER"),
             None,
@@ -90,24 +95,26 @@ impl App {
         // Draw search line
         let search_line_y = area.y + top_line_offset;
         self.buffer.write_string(
-            area.x + 1,
+            &content_area,
+            content_area.x,
             search_line_y,
             StyledContent::new(
                 ContentStyle::default(),
                 self.search_query[self
                     .search_query
                     .len()
-                    .saturating_sub(area.width as usize - 2)..]
+                    .saturating_sub(usize::from(content_area.width))..]
                     .to_string(),
             ),
         );
         top_line_offset += 1;
         self.buffer.write_string(
-            area.x + 1,
+            &content_area,
+            content_area.x,
             area.y + top_line_offset,
             StyledContent::new(
                 ContentStyle::default().dark_grey(),
-                utils::build_line("─", area.width as usize, "─"),
+                build_line("─", usize::from(content_area.width), "─"),
             ),
         );
 
@@ -122,13 +129,14 @@ impl App {
                 ContentStyle::default().reset()
             };
             self.buffer.write_string(
-                area.x + 1,
+                &content_area,
+                content_area.x,
                 area.y + top_line_offset,
                 StyledContent::new(
                     style,
-                    utils::build_line(
+                    build_line(
                         &format!("{} <{}>", workspace.title, workspace.path),
-                        area.width as usize - 2,
+                        usize::from(content_area.width),
                         " ",
                     ),
                 ),
@@ -144,6 +152,7 @@ impl App {
         let mut start = area.x + 1;
         for (index, key) in key_bindings.iter().enumerate() {
             self.buffer.write_string(
+                &area,
                 start,
                 area.y + area.height - 1,
                 StyledContent::new(ContentStyle::default().white(), String::from(*key)),
@@ -151,18 +160,7 @@ impl App {
             start += key.len() as u16 + index as u16 + 2;
         }
 
-        self.buffer.flush()?;
-        let cursor_position_x = if self.search_query.len() as u16 > area.width - 2 {
-            area.x + area.width - 1
-        } else {
-            area.x + 1 + self.search_query.len() as u16
-        };
-        self.buffer
-            .stdout
-            .execute(cursor::MoveTo(cursor_position_x, search_line_y))?;
-        self.buffer.stdout.execute(cursor::Show)?;
-
-        Ok(())
+        self.buffer.flush()
     }
 
     pub fn handle_key_event(
@@ -179,7 +177,7 @@ impl App {
                 }
                 KeyCode::Char('e') => {
                     self.buffer.reset();
-                    terminal::restore_terminal()?;
+                    self.session.suspend()?;
                     if Command::new(&self.config.edit_command)
                         .arg(&self.workspace_list)
                         .status()
@@ -190,7 +188,7 @@ impl App {
                         self.log_error("Could not open / save workspaces file");
                     }
                     self.selected_workspace = 0;
-                    terminal::prepare_terminal()?;
+                    self.session.resume()?;
                 }
                 _ => {}
             }
@@ -203,12 +201,12 @@ impl App {
                         .get_matched_item(self.selected_workspace as u32);
                     if let Some(workspace) = workspace {
                         self.buffer.reset();
-                        terminal::restore_terminal()?;
+                        self.session.suspend()?;
                         if let Err(error) = workspaces::exec_workspace(&self.config, workspace.data)
                         {
                             self.log_error(&error.to_string());
                         };
-                        terminal::prepare_terminal()?;
+                        self.session.resume()?;
                     }
                 }
                 KeyCode::Up => {

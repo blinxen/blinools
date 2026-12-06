@@ -1,17 +1,14 @@
 use std::fs::{File, OpenOptions};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use terminal::{Buffer, Rect, Session, build_row};
 
 use anyhow::Context;
 use blinools_config::wetopla::Config;
 
-use crate::buffer::Buffer;
 use crate::event_loop::{Event, EventLoop};
 use crate::project::ProjectContainer;
 use crate::task::{Task, TaskContainer};
-use crate::terminal;
-use crate::utils::Rect;
-use crate::utils::build_row;
 use crate::widgets::Widget;
 use crate::widgets::line_input::LineInput;
 use crate::widgets::message_box::MessageBox;
@@ -34,7 +31,8 @@ pub enum InputMode {
 }
 
 // App holds the state of the application
-pub struct TodoApp {
+pub struct TodoApp<'a> {
+    session: &'a mut Session,
     data_directory: PathBuf,
     config: Config,
     // Current input mode
@@ -61,8 +59,13 @@ pub struct TodoApp {
     buffer: Buffer,
 }
 
-impl TodoApp {
-    pub fn new(data_directory: PathBuf, mut projects: ProjectContainer, config: Config) -> Self {
+impl<'a> TodoApp<'a> {
+    pub fn new(
+        data_directory: PathBuf,
+        mut projects: ProjectContainer,
+        config: Config,
+        session: &'a mut Session,
+    ) -> Self {
         projects.set_focus(true);
         let mut tasks = TaskContainer::new(false);
         tasks.set_project(projects.current_project());
@@ -79,7 +82,8 @@ impl TodoApp {
             message_box: MessageBox::new(),
             line_input: LineInput::new(),
             event_loop: EventLoop::start(),
-            buffer: Buffer::new(terminal::size()),
+            buffer: Buffer::new(session.size().expect("Could not determine terminal size")),
+            session,
         }
     }
 
@@ -148,7 +152,10 @@ impl TodoApp {
     fn render(&mut self) -> Result<(), std::io::Error> {
         // An area where the application will be drawn
         // This is normally the whole teminal size
-        let area = terminal::size();
+        let area = self
+            .session
+            .size()
+            .expect("Could not determine terminal size");
         self.buffer.resize(&area);
 
         if area.width < 80 || area.height < 8 {
@@ -441,10 +448,12 @@ impl TodoApp {
         }
         // Reset buffers since we are leaving the current screen which invalidates the buffer state
         self.buffer.reset();
-        terminal::restore_terminal()
+        self.session
+            .suspend()
             .expect("Error occured when trying to restore the previous state of the terminal!");
         let result = project.edit_task(task_index, &self.data_directory, &self.config.edit_command);
-        terminal::prepare_terminal()
+        self.session
+            .resume()
             .expect("Error occured when trying to prepare the terminal for the application!");
         // Restart event loop after entering the application
         self.event_loop = EventLoop::start();

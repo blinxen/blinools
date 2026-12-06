@@ -1,11 +1,10 @@
-use crate::buffer::Buffer;
 use crate::task::Task;
-use crate::utils::{Rect, border};
 use crate::widgets::{ContainerWidget, Widget};
 use chrono::Local;
 use crossterm::style::Stylize;
 use serde::{Deserialize, Serialize};
 use std::{fs, io::Write, path::Path, process::Command};
+use terminal::{Buffer, Rect, border};
 
 // A project contains a list of tasks
 #[derive(Clone, Debug, Serialize, Deserialize)]

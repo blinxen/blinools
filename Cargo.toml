@@ -14,6 +14,7 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 blinools-config = { path = "crates/blinools-config" }
 sandbox = { path = "crates/sandbox" }
+terminal = { path = "crates/terminal" }
 wetopla = { path = "crates/wetopla" }
 workspacer = { path = "crates/workspacer" }
 worktree = { path = "crates/worktree" }

@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 blinools-config = { workspace = true }
+terminal = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }
 crossterm = { workspace = true, features = ["event-stream"] }

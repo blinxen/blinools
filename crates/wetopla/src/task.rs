@@ -1,13 +1,9 @@
 use chrono::{DateTime, Local};
 use crossterm::style::Stylize;
 use serde::{Deserialize, Serialize};
+use terminal::{Buffer, Rect, border, build_row};
 
-use crate::buffer::Buffer;
 use crate::project::Project;
-use crate::utils::Rect;
-use crate::utils::border;
-use crate::utils::build_row;
-use crate::utils::split_rect_by_height;
 use crate::widgets::ContainerWidget;
 use crate::widgets::Widget;
 
@@ -89,7 +85,7 @@ impl Widget for TaskContainer {
         // The preview needs an interior row in addition to its two border rows.
         let area = self.rect(available_area);
         let (mut task_list_area, task_content_area) = if area.height >= 7 {
-            let (list, content) = split_rect_by_height(&area);
+            let (list, content) = area.split_by_height();
             (list, Some(content))
         } else {
             (area, None)

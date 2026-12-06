@@ -1,4 +1,4 @@
-use crate::utils::Rect;
+use crate::Rect;
 use crossterm::{
     QueueableCommand,
     cursor::MoveTo,
