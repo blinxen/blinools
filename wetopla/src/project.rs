@@ -161,7 +161,8 @@ impl Widget for ProjectContainer {
             None,
             None,
         );
-        for (i, project) in self.projects.iter().enumerate() {
+        let visible_rows = usize::from(area.height.saturating_sub(2));
+        for (i, project) in self.projects.iter().take(visible_rows).enumerate() {
             let mut styled_project = build_row(vec![
                 (&format!("{}: ", i), 3),
                 (

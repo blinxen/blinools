@@ -94,8 +94,6 @@ impl Widget for TaskContainer {
     }
 
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        let mut selected_task_content = String::new();
-
         // The preview needs an interior row in addition to its two border rows.
         let area = self.rect(available_area);
         let (task_list_area, task_content_area) = if area.height >= 7 {
@@ -128,7 +126,8 @@ impl Widget for TaskContainer {
         buffer.write_string(task_list_area.x + 1, task_list_area.y + 1, header.bold());
 
         // Draw tasks
-        for (i, task) in self.tasks.iter().enumerate() {
+        let visible_rows = usize::from(task_list_area.height.saturating_sub(3));
+        for (i, task) in self.tasks.iter().take(visible_rows).enumerate() {
             let mut styled_task = build_row(vec![
                 (
                     if task.title.len() > title_column_space - 1 {
@@ -152,7 +151,6 @@ impl Widget for TaskContainer {
             };
 
             if i == self.selected && self.focused {
-                selected_task_content = task.content.clone();
                 styled_task = styled_task.black().on_white();
             }
 
@@ -176,8 +174,15 @@ impl Widget for TaskContainer {
             None,
             None,
         );
+        if !self.focused {
+            return;
+        }
+        let Some(task) = self.tasks.get(self.selected) else {
+            return;
+        };
         // TODO: Don't truncate and make this not just a preview but a scrollable area
-        for (i, line) in selected_task_content
+        for (i, line) in task
+            .content
             .lines()
             .take(task_content_area.height as usize - 2)
             .enumerate()
