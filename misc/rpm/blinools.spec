@@ -4,7 +4,24 @@ Name:           blinools
 Version:        0.7.0
 Release:        1%{?dist}
 Summary:        Collection of blinxen's command-line utilities
-License:        GPL-3.0-or-later AND (0BSD OR Apache-2.0 OR MIT) AND Apache-2.0 AND BSL-1.0 AND MIT AND Unicode-3.0 AND Unlicense AND Zlib
+# (Apache-2.0 OR MIT) AND BSD-3-Clause
+# (MIT OR Apache-2.0) AND Unicode-3.0
+# 0BSD OR MIT OR Apache-2.0
+# Apache-2.0
+# Apache-2.0 OR BSL-1.0
+# Apache-2.0 OR MIT
+# Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+# CC0-1.0 OR MIT-0 OR Apache-2.0
+# GPL-3.0-or-later
+# MIT
+# MIT OR Apache-2.0
+# MIT OR Apache-2.0 OR LGPL-2.1-or-later
+# MIT OR Zlib OR Apache-2.0
+# MPL-2.0
+# Unlicense OR MIT
+# Zlib
+# Zlib OR Apache-2.0 OR MIT
+License:        (Apache-2.0 OR MIT) AND BSD-3-Clause AND Unicode-3.0 AND (BSD OR MIT OR Apache-2.0) AND Apache-2.0 AND (Apache-2.0 OR BSL-1.0) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (CC0-1.0 OR MIT-0 OR Apache-2.0) AND (GPL-3.0-or-later) AND MIT AND (MIT OR Apache-2.0) AND (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND (MIT OR Zlib OR Apache-2.0) AND MPL-2.0 AND (Unlicense OR MIT) AND Zlib AND (Zlib OR Apache-2.0 OR MIT)
 URL:            https://github.com/blinxen/%{name}
 Source0:        %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 # Crates are vendored because garde and nftables are not packaged in Fedora.
@@ -70,7 +87,7 @@ install -Dpm 0644 -t %{buildroot}%{_docdir}/%{name}/cli docs/cli/*.md
 %check
 # These tests spawn processes into new PID/mount namespaces and mount a fresh
 # /proc, which is not permitted inside mock/Copr build chroots.
-%cargo_test --workspace -- -- \
+%cargo_test -- --workspace -- \
     --skip process::tests::a_failing_pre_exec_hook_fails_spawn \
     --skip process::tests::a_missing_binary_fails_spawn \
     --skip process::tests::an_isolated_process_waits_for_exec \
