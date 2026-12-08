@@ -8,6 +8,7 @@ use crate::widgets::Widget;
 pub struct LineInput {
     input: String,
     visible: bool,
+    prompt: &'static str,
 }
 
 impl LineInput {
@@ -15,6 +16,7 @@ impl LineInput {
         LineInput {
             input: String::new(),
             visible: false,
+            prompt: "Insert value here",
         }
     }
 
@@ -25,19 +27,15 @@ impl LineInput {
     pub fn set_value(&mut self, input: String) {
         self.input = input;
     }
+    pub fn set_prompt(&mut self, prompt: &'static str) {
+        self.prompt = prompt;
+    }
 }
 
 impl Widget for LineInput {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
         let mut area = self.rect(available_area);
-        border(
-            buffer,
-            &mut area,
-            true,
-            String::from("Insert value here"),
-            None,
-            None,
-        );
+        border(buffer, &mut area, true, self.prompt.to_owned(), None, None);
         // TODO: Make this more user friendly by adding a blinking cursor
         // https://docs.rs/crossterm/latest/crossterm/cursor/enum.SetCursorStyle.html#variant.BlinkingBar
         let mut start = self.input.len().saturating_sub(usize::from(area.width));
