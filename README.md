@@ -102,6 +102,7 @@ You need:
 - [just](https://github.com/casey/just).
 - `pandoc`, which generates the configuration man page and converts command man pages to Markdown.
 - `mandoc`, which lints the generated pages.
+- `sqlite-devel`, which is needed by `wetopla`
 
 Run `just check` before you push.
 It generates and lints the man pages, checks that the generated CLI reference is up to date,

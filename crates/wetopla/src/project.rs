@@ -1,124 +1,54 @@
-use crate::task::Task;
 use crate::widgets::{ContainerWidget, Widget};
-use chrono::Local;
 use crossterm::style::Stylize;
-use serde::{Deserialize, Serialize};
-use std::{fs, io::Write, path::Path, process::Command};
+use taskchampion::{Task, Uuid};
 use terminal::{Buffer, Rect, border};
 
-// A project contains a list of tasks
-#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Project {
-    pub title: String,
+    pub name: Option<String>,
     pub tasks: Vec<Task>,
-    pub done: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+impl Project {
+    pub fn title(&self) -> &str {
+        self.name.as_deref().unwrap_or("(No project)")
+    }
+}
+
 pub struct ProjectContainer {
     projects: Vec<Project>,
     selected: usize,
     focused: bool,
 }
 
-impl Project {
-    pub fn add_task(&mut self, task_title: String) {
-        self.tasks.push(Task {
-            title: task_title,
-            content: String::new(),
-            created_at: Local::now(),
-            modified_at: Local::now(),
-            done: false,
-        });
-    }
-
-    pub fn remove_selected_task(&mut self, task_index: usize) -> bool {
-        if task_index >= self.tasks.len() {
-            return false;
-        }
-        self.tasks.remove(task_index);
-        true
-    }
-
-    pub fn edit_task(
-        &mut self,
-        task_index: usize,
-        directory: &Path,
-        edit_command: &str,
-    ) -> Result<bool, String> {
-        // make sure we only edit a task that actually exists
-        let Some(task) = self.tasks.get_mut(task_index) else {
-            return Ok(false);
-        };
-        // prepare temporary file for task content edits
-        blinools_config::create_dir(directory)
-            .map_err(|error| format!("Could not create data directory: {error}"))?;
-        let path = directory.join("task.edit");
-        let mut file = fs::File::create_new(&path)
-            .map_err(|error| format!("Could not create task.edit: {error}"))?;
-        // edit file
-        let edited = (|| {
-            file.write_all(task.content.as_bytes())
-                .map_err(|error| format!("Could not write task.edit: {error}"))?;
-            drop(file);
-            let status = Command::new(edit_command)
-                .arg(&path)
-                .status()
-                .map_err(|error| format!("Could not start {edit_command}: {error}"))?;
-            if !status.success() {
-                return Err(format!("{edit_command} failed: {status}"));
-            }
-
-            fs::read_to_string(&path).map_err(|error| format!("Could not read task.edit: {error}"))
-        })();
-        // cleanup file
-        let file_cleanup = fs::remove_file(&path);
-        let new_content = edited?;
-        file_cleanup.map_err(|error| format!("Could not remove task.edit: {error}"))?;
-
-        if new_content == task.content {
-            return Ok(false);
-        }
-        task.content = new_content;
-        Ok(true)
-    }
-}
-
 impl ProjectContainer {
-    pub fn new(focused: bool) -> Self {
-        ProjectContainer {
-            projects: Vec::new(),
+    pub fn new(projects: Vec<Project>) -> Self {
+        Self {
+            projects,
             selected: 0,
-            focused,
+            focused: true,
         }
     }
 
-    pub fn add_project(&mut self, project_name: String) {
-        if !project_name.is_empty() {
-            self.projects.push(Project {
-                title: project_name,
-                tasks: Vec::new(),
-                done: false,
-            });
-            self.selected = self.projects.len() - 1;
-        }
+    pub fn current_project(&self) -> Option<&Project> {
+        self.projects.get(self.selected)
     }
 
-    pub fn remove_selected_project(&mut self) {
-        if !self.projects.is_empty() {
-            let selected_ = self.selected;
-
-            if self.selected <= 1 {
-                self.selected = 0
-            } else {
-                self.selected -= 1;
-            }
-            self.projects.remove(selected_);
-        }
-    }
-
-    pub fn current_project(&mut self) -> Option<&mut Project> {
-        self.projects.get_mut(self.selected)
+    pub fn set_projects(&mut self, projects: Vec<Project>, task_uuid: Option<Uuid>) {
+        let project_to_select = task_uuid.and_then(|uuid| {
+            projects
+                .iter()
+                .position(|project| project.tasks.iter().any(|task| task.get_uuid() == uuid))
+        });
+        let current_project_name = self.current_project().map(|project| &project.name);
+        self.selected = project_to_select
+            .or_else(|| {
+                // fallback to previously selected project if the task_uuid could not give us a
+                // project to select
+                let name = current_project_name?;
+                projects.iter().position(|project| &project.name == name)
+            })
+            .unwrap_or_else(|| self.selected.min(projects.len().saturating_sub(1)));
+        self.projects = projects;
     }
 }
 
@@ -174,7 +104,7 @@ impl Widget for ProjectContainer {
             .take(usize::from(area.height))
             .enumerate()
         {
-            let mut styled_project = format!("{i}: {:title_width$}", project.title).white();
+            let mut styled_project = format!("{i}: {:title_width$}", project.title()).white();
 
             if i == self.selected {
                 styled_project = styled_project.black().on_white();

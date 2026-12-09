@@ -1,19 +1,40 @@
-use chrono::{DateTime, Local};
+use std::path::Path;
+use std::{fs, io::Write, process::Command};
+
+use anyhow::{Context, Result, ensure};
+use chrono::Local;
 use crossterm::style::Stylize;
-use serde::{Deserialize, Serialize};
+use taskchampion::{Status, Task, Uuid};
 use terminal::{Buffer, Rect, border, build_row};
 
 use crate::project::Project;
 use crate::widgets::ContainerWidget;
 use crate::widgets::Widget;
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-pub struct Task {
-    pub title: String,
-    pub content: String,
-    pub created_at: DateTime<Local>,
-    pub modified_at: DateTime<Local>,
-    pub done: bool,
+pub fn task_title(task: &Task) -> &str {
+    task.get_description().lines().next().unwrap_or_default()
+}
+
+pub fn edit_description(state_dir: &Path, task: &Task, edit_command: &str) -> Result<Option<String>> {
+    let path = state_dir.join("task.edit");
+    let mut file = fs::File::create_new(&path).context("creating task.edit")?;
+    let original = task.get_description();
+    let edited = (|| {
+        file.write_all(original.as_bytes())
+            .context("writing task.edit")?;
+        drop(file);
+        let status = Command::new(edit_command)
+            .arg(&path)
+            .status()
+            .with_context(|| format!("starting {edit_command}"))?;
+        ensure!(status.success(), "{edit_command} failed: {status}");
+        fs::read_to_string(&path).context("reading task.edit")
+    })();
+    let cleanup = fs::remove_file(&path);
+    // TODO: Should we maybe ignore the first line since we provide "Rename"?
+    let description = edited?;
+    cleanup.context("removing task.edit")?;
+    Ok((description != original).then_some(description))
 }
 
 #[derive(Clone)]
@@ -32,17 +53,19 @@ impl TaskContainer {
         }
     }
 
-    pub fn set_project(&mut self, project: Option<&mut Project>) {
+    pub fn set_project(&mut self, project: Option<&Project>, task_uuid: Option<Uuid>) {
         self.tasks = if let Some(project) = project {
             project.tasks.clone()
         } else {
             Vec::new()
         };
-        self.selected = self.selected.min(self.tasks.len().saturating_sub(1));
+        self.selected = task_uuid
+            .and_then(|uuid| self.tasks.iter().position(|task| task.get_uuid() == uuid))
+            .unwrap_or_else(|| self.selected.min(self.tasks.len().saturating_sub(1)));
     }
 
-    pub fn selected(&self) -> Option<usize> {
-        (self.selected < self.tasks.len()).then_some(self.selected)
+    pub fn selected(&self) -> Option<&Task> {
+        self.tasks.get(self.selected)
     }
 }
 
@@ -84,9 +107,9 @@ impl Widget for TaskContainer {
     fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
         // The preview needs an interior row in addition to its two border rows.
         let area = self.rect(available_area);
-        let (mut task_list_area, task_content_area) = if area.height >= 7 {
-            let (list, content) = area.split_by_height();
-            (list, Some(content))
+        let (mut task_list_area, description_area) = if area.height >= 7 {
+            let (list, description) = area.split_by_height();
+            (list, Some(description))
         } else {
             (area, None)
         };
@@ -121,17 +144,23 @@ impl Widget for TaskContainer {
         // Draw tasks
         let visible_rows = usize::from(task_list_area.height.saturating_sub(1));
         for (i, task) in self.tasks.iter().take(visible_rows).enumerate() {
+            let done = task.get_status() == Status::Completed;
+            let created_at = task
+                .get_entry()
+                .map(|date| {
+                    date.with_timezone(&Local)
+                        .format("%d.%m.%Y %H:%M:%S")
+                        .to_string()
+                })
+                .unwrap_or_default();
             let mut styled_task = build_row(vec![
-                (&task.title, title_column_space - 1),
+                (task_title(task), title_column_space - 1),
                 ("", 1),
-                (&task.done.to_string(), done_column_space),
-                (
-                    &task.created_at.format("%d.%m.%Y %H:%M:%S").to_string(),
-                    created_at_column_space,
-                ),
+                (&done.to_string(), done_column_space),
+                (&created_at, created_at_column_space),
             ]);
 
-            styled_task = if task.done {
+            styled_task = if done {
                 styled_task.green()
             } else {
                 styled_task.yellow()
@@ -149,16 +178,15 @@ impl Widget for TaskContainer {
             );
         }
 
-        let Some(mut task_content_area) = task_content_area else {
+        let Some(mut description_area) = description_area else {
             return;
         };
 
-        // Draw border for task content
         border(
             buffer,
-            &mut task_content_area,
+            &mut description_area,
             false,
-            String::from("Content"),
+            String::from("Description"),
             None,
             None,
         );
@@ -170,15 +198,16 @@ impl Widget for TaskContainer {
         };
         // TODO: Don't truncate and make this not just a preview but a scrollable area
         for (i, line) in task
-            .content
+            .get_description()
             .lines()
-            .take(usize::from(task_content_area.height))
+            .skip(1)
+            .take(usize::from(description_area.height))
             .enumerate()
         {
             buffer.write_string(
-                &task_content_area,
-                task_content_area.x,
-                task_content_area.y + i as u16,
+                &description_area,
+                description_area.x,
+                description_area.y + i as u16,
                 line.to_owned().reset(),
             );
         }
