@@ -232,7 +232,7 @@ impl<'a> TodoApp<'a> {
                 }
                 KeyCode::Char('d') if self.tasks.is_focused() => {
                     if let Some(task) = self.tasks.selected() {
-                        self.task_store.toggle_done(&task).await?;
+                        self.task_store.toggle_done(task).await?;
                         self.refresh_from_store(Some(task.get_uuid())).await?;
                     }
                 }
@@ -361,7 +361,7 @@ impl<'a> TodoApp<'a> {
                             self.refresh_from_store(task_uuid).await?;
                         }
                     } else if let Some(task) = self.tasks.selected() {
-                        self.task_store.rename_task(&task, title).await?;
+                        self.task_store.rename_task(task, title).await?;
                         self.refresh_from_store(Some(task.get_uuid())).await?;
                     }
                 }
