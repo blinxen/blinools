@@ -259,6 +259,7 @@ impl<'a> TodoApp<'a> {
                 KeyCode::Char('R') => {
                     let task_uuid = self.tasks.selected().map(Task::get_uuid);
                     self.refresh_from_store(task_uuid).await?;
+                    self.log("Tasks have been refreshed!");
                 }
                 KeyCode::Up => {
                     if self.projects.is_focused() {
