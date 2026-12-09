@@ -21,7 +21,9 @@ pub async fn run(config_file: Option<&str>) -> anyhow::Result<()> {
     let projects = ProjectContainer::new(task_store.projects().await?);
 
     let mut session = Session::enter()?;
-    Ok(TodoApp::new(projects, task_store, config, &mut session, state_dir)
-        .run()
-        .await?)
+    Ok(
+        TodoApp::new(projects, task_store, config, &mut session, state_dir)
+            .run()
+            .await?,
+    )
 }

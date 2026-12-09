@@ -425,7 +425,9 @@ impl<'a> TodoApp<'a> {
             .session
             .suspend()
             .context("suspending the Wetopla terminal")
-            .and_then(|()| task::edit_description(&self.state_dir, &task, &self.config.edit_command));
+            .and_then(|()| {
+                task::edit_description(&self.state_dir, &task, &self.config.edit_command)
+            });
         self.event_loop = EventLoop::start();
 
         self.session.resume()?;

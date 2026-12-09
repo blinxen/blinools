@@ -15,7 +15,11 @@ pub fn task_title(task: &Task) -> &str {
     task.get_description().lines().next().unwrap_or_default()
 }
 
-pub fn edit_description(state_dir: &Path, task: &Task, edit_command: &str) -> Result<Option<String>> {
+pub fn edit_description(
+    state_dir: &Path,
+    task: &Task,
+    edit_command: &str,
+) -> Result<Option<String>> {
     let path = state_dir.join("task.edit");
     let mut file = fs::File::create_new(&path).context("creating task.edit")?;
     let original = task.get_description();
