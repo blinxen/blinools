@@ -69,7 +69,8 @@ impl<'a> TodoApp<'a> {
     ) -> Self {
         let mut tasks = TaskContainer::new(false);
         tasks.set_project(projects.current_project(), None);
-        Self {
+        let another_session_open = task_store.another_session_open;
+        let mut app = Self {
             task_store,
             config,
             state_dir,
@@ -84,7 +85,11 @@ impl<'a> TodoApp<'a> {
             event_loop: EventLoop::start(),
             buffer: Buffer::new(session.size().expect("Could not determine terminal size")),
             session,
+        };
+        if another_session_open {
+            app.log("Another Wetopla session is already open for this database");
         }
+        app
     }
 
     // Main loop

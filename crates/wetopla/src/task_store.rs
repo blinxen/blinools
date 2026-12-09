@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use chrono::Utc;
+use config::lock::FileLock;
 use taskchampion::storage::AccessMode;
 use taskchampion::{Operation, Operations, Replica, SqliteStorage, Status, Task, Uuid};
 
@@ -11,6 +12,8 @@ use crate::project::Project;
 
 pub struct TaskStore {
     replica: Replica<SqliteStorage>,
+    _lock: FileLock,
+    pub another_session_open: bool,
 }
 
 impl TaskStore {
@@ -21,6 +24,8 @@ impl TaskStore {
             .unwrap_or_else(|| state_dir.join(".task"));
         config::create_dir(&data_dir)
             .with_context(|| format!("creating the task directory {}", data_dir.display()))?;
+        let (lock, another_session_open) =
+            FileLock::acquire_shared(&data_dir.join("wetopla.lock"))?;
         let storage = SqliteStorage::new(&data_dir, AccessMode::ReadWrite, true)
             .await
             .with_context(|| {
@@ -31,6 +36,8 @@ impl TaskStore {
             })?;
         Ok(Self {
             replica: Replica::new(storage),
+            _lock: lock,
+            another_session_open,
         })
     }
 

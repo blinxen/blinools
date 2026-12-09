@@ -2,13 +2,12 @@ mod cgroup;
 mod console;
 mod events;
 mod fs;
-mod lock;
 mod network;
 mod process;
 
 mod hypervisor;
 
-use ::config::{create_dir, name, sandbox as config};
+use ::config::{create_dir, lock::FileLock, name, sandbox as config};
 
 use std::{
     ffi::OsStr,
@@ -31,7 +30,6 @@ use config::{CliOverrides, FsShare, GitAction};
 use console::{Console, ConsoleExit};
 use fs::{FsMount, share_pid_path, share_socket_path};
 use hypervisor::VmConfig;
-use lock::SandboxLock;
 use name::Name;
 
 // On Linux we can't have a bigger path length
@@ -41,6 +39,10 @@ const COMMAND_NAME: &str = "sandbox";
 
 fn runtime_dir() -> PathBuf {
     ::config::runtime_dir(COMMAND_NAME)
+}
+
+fn lock_path(name: &Name) -> PathBuf {
+    runtime_dir().join(format!("{name}.lock"))
 }
 
 fn state_dir() -> anyhow::Result<PathBuf> {
@@ -299,7 +301,7 @@ fn shutdown_sandbox(
             pid > 1 && pid != std::process::id() as libc::pid_t,
             "invalid sandbox parent PID"
         );
-        let lock_path = runtime_dir().join(format!("{name}.lock"));
+        let lock_path = lock_path(name);
         let owns_lock = std::fs::read_dir(format!("/proc/{pid}/fd"))
             .context("checking sandbox parent file descriptors")?
             .filter_map(Result::ok)
@@ -327,7 +329,7 @@ fn create_sandbox(
     }
     ensure_unique_sandbox_name(Some(&config), &config.name)?;
     let hypervisor = hypervisor::new(Some(&config));
-    let lock = SandboxLock::try_acquire(&config.name)?
+    let lock = FileLock::try_acquire(&lock_path(&config.name))?
         .context("failed to acquire lock, a sandbox with the same name is already running")?;
     let sandbox_runtime_dir = runtime_dir().join(&config.name);
     // Create various directories that we need later
@@ -478,7 +480,7 @@ fn delete_sandbox(
     let (sandbox_runtime_dir, hypervisor) = sandbox_runtime(config, name);
     let sandbox_state_dir = state_dir()?.join(name);
 
-    let lock = SandboxLock::try_acquire(name)?;
+    let lock = FileLock::try_acquire(&lock_path(name))?;
     if !force && (lock.is_none() || hypervisor.is_running(&sandbox_runtime_dir)) {
         anyhow::bail!(
             "can't delete a running sandbox, either use --force or shut the sandbox down and then try again"

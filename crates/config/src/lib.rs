@@ -10,6 +10,7 @@ use serde::Deserialize;
 use clap::Args;
 use sandbox::FsShare;
 
+pub mod lock;
 pub mod name;
 pub mod sandbox;
 pub mod wetopla;
