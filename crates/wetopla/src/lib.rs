@@ -14,9 +14,9 @@ use terminal::Session;
 
 #[tokio::main]
 pub async fn run(config_file: Option<&str>) -> anyhow::Result<()> {
-    let config = blinools_config::parse_config(config_file)?.wetopla;
-    let state_dir = blinools_config::state_dir("wetopla")?;
-    blinools_config::create_dir(&state_dir).context("creating the Wetopla state directory")?;
+    let config = config::parse_config(config_file)?.wetopla;
+    let state_dir = config::state_dir("wetopla")?;
+    config::create_dir(&state_dir).context("creating the Wetopla state directory")?;
     let mut task_store = TaskStore::open(&state_dir).await?;
     let projects = ProjectContainer::new(task_store.projects().await?);
 

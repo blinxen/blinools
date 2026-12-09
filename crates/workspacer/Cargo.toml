@@ -5,7 +5,7 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
-blinools-config = { workspace = true }
+config = { workspace = true }
 terminal = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }

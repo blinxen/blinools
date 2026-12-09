@@ -137,33 +137,15 @@ name = "blinools"
 version = "0.7.0"
 dependencies = [
  "anyhow",
- "blinools-config",
  "clap",
  "clap_complete",
  "clap_mangen",
+ "config 0.7.0",
  "jiff 0.2.46",
  "sandbox",
  "wetopla",
  "workspacer",
  "worktree",
-]
-
-[[package]]
-name = "blinools-config"
-version = "0.7.0"
-dependencies = [
- "anyhow",
- "clap",
- "clap-verbosity-flag",
- "config",
- "env_logger",
- "garde",
- "ipnet",
- "libc",
- "rand",
- "serde",
- "serial_test",
- "tempfile",
 ]
 
 [[package]]
@@ -377,6 +359,24 @@ dependencies = [
  "serde_core",
  "toml",
  "winnow",
+]
+
+[[package]]
+name = "config"
+version = "0.7.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "clap-verbosity-flag",
+ "config 0.15.27",
+ "env_logger",
+ "garde",
+ "ipnet",
+ "libc",
+ "rand",
+ "serde",
+ "serial_test",
+ "tempfile",
 ]
 
 [[package]]
@@ -2476,9 +2476,9 @@ name = "sandbox"
 version = "0.7.0"
 dependencies = [
  "anyhow",
- "blinools-config",
  "clap",
  "clap_complete",
+ "config 0.7.0",
  "garde",
  "imago",
  "ipnet",
@@ -3137,9 +3137,9 @@ name = "wetopla"
 version = "0.2.0"
 dependencies = [
  "anyhow",
- "blinools-config",
  "chrono",
  "clap",
+ "config 0.7.0",
  "crossterm",
  "futures",
  "taskchampion",
@@ -3292,8 +3292,8 @@ name = "workspacer"
 version = "0.5.0"
 dependencies = [
  "anyhow",
- "blinools-config",
  "clap",
+ "config 0.7.0",
  "crossterm",
  "nucleo",
  "terminal",
@@ -3304,9 +3304,9 @@ name = "worktree"
 version = "0.7.0"
 dependencies = [
  "anyhow",
- "blinools-config",
  "clap",
  "clap_complete",
+ "config 0.7.0",
  "gix",
  "tempfile",
 ]

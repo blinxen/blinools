@@ -1,5 +1,5 @@
-use blinools_config::Options;
 use clap::Parser;
+use config::Options;
 
 #[derive(Parser)]
 #[command(about = "Find and open workspaces in an interactive terminal.")]

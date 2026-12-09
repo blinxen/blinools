@@ -1,5 +1,5 @@
-use blinools_config::Options;
 use clap::Parser;
+use config::Options;
 
 #[derive(Parser)]
 #[command(about = "Plan weekly tasks by project in an interactive terminal.")]

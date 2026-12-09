@@ -5,7 +5,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::Command;
 
-use blinools_config::workspacer::Config;
+use config::workspacer::Config;
 
 #[derive(Clone, Debug, Default)]
 pub struct Workspace {

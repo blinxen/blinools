@@ -6,7 +6,7 @@ use std::{
 use anyhow::{Context, ensure};
 use clap::Subcommand;
 
-use blinools_config::worktree::Config;
+use config::worktree::Config;
 
 #[derive(Subcommand)]
 pub enum Command {
@@ -53,7 +53,7 @@ pub enum Command {
 }
 
 pub fn run(command: Command, config_file: Option<&str>) -> anyhow::Result<()> {
-    let config = blinools_config::parse_config(config_file)?;
+    let config = config::parse_config(config_file)?;
     handle(command, &config.worktree)
 }
 

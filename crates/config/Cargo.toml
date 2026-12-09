@@ -1,5 +1,5 @@
 [package]
-name = "blinools-config"
+name = "config"
 version = "0.7.0"
 edition = "2024"
 rust-version = "1.91"
@@ -14,7 +14,7 @@ libc = { workspace = true }
 serde = { workspace = true }
 
 clap-verbosity-flag = "3"
-config = { version = "0.15", default-features = false, features = ["toml"] }
+config-loader = { package = "config", version = "0.15", default-features = false, features = ["toml"] }
 env_logger = "0.11"
 rand = "0.10"
 

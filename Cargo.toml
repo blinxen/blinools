@@ -12,7 +12,7 @@ members = ["crates/*"]
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
-blinools-config = { path = "crates/blinools-config" }
+config = { path = "crates/config" }
 sandbox = { path = "crates/sandbox" }
 terminal = { path = "crates/terminal" }
 wetopla = { path = "crates/wetopla" }
@@ -35,7 +35,7 @@ tempfile = "3"
 man = ["dep:clap_mangen", "dep:jiff"]
 
 [dependencies]
-blinools-config = { workspace = true }
+config = { workspace = true }
 sandbox = { workspace = true }
 wetopla = { workspace = true }
 workspacer = { workspace = true }

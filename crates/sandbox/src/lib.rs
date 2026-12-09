@@ -8,7 +8,7 @@ mod process;
 
 mod hypervisor;
 
-use blinools_config::{create_dir, name, sandbox as config};
+use ::config::{create_dir, name, sandbox as config};
 
 use std::{
     ffi::OsStr,
@@ -40,11 +40,11 @@ const MAX_SOCKET_PATH_LENGTH: usize = 107;
 const COMMAND_NAME: &str = "sandbox";
 
 fn runtime_dir() -> PathBuf {
-    blinools_config::runtime_dir(COMMAND_NAME)
+    ::config::runtime_dir(COMMAND_NAME)
 }
 
 fn state_dir() -> anyhow::Result<PathBuf> {
-    blinools_config::state_dir(COMMAND_NAME)
+    ::config::state_dir(COMMAND_NAME)
 }
 
 #[derive(Subcommand)]
@@ -184,8 +184,8 @@ pub fn run(command: Command, config_file: Option<&str>) -> anyhow::Result<()> {
         eprintln!("This command requires an interactive terminal session");
         std::process::exit(1);
     }
-    let config = blinools_config::parse_config(config_file)?;
-    blinools_config::setup_dirs(COMMAND_NAME)?;
+    let config = ::config::parse_config(config_file)?;
+    ::config::setup_dirs(COMMAND_NAME)?;
     handle(command, config.sandbox)
 }
 
@@ -746,7 +746,7 @@ mod tests {
                 std::fs::create_dir_all(runtime_base.join("alpha")).unwrap();
                 std::fs::create_dir_all(state_base.join("alpha")).unwrap();
                 std::fs::create_dir_all(state_base.join("beta")).unwrap();
-                std::fs::create_dir_all(blinools_config::state_dir("wetopla").unwrap()).unwrap();
+                std::fs::create_dir_all(::config::state_dir("wetopla").unwrap()).unwrap();
 
                 assert_eq!(
                     existing_sandbox_names(),

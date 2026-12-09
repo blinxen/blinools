@@ -4,7 +4,7 @@ use taskchampion::{Task, Uuid};
 use terminal::{Buffer, Rect, Session, build_row};
 
 use anyhow::Context;
-use blinools_config::wetopla::Config;
+use config::wetopla::Config;
 
 use crate::event_loop::{Event, EventLoop};
 use crate::project::ProjectContainer;

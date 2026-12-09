@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::name::Name;
-use blinools_config::create_dir;
+use config::create_dir;
 
 #[derive(Debug)]
 pub struct CGroup {

@@ -9,7 +9,7 @@ use crossterm::event::{self, Event, KeyEvent};
 use terminal::Session;
 
 pub fn run(config_file: Option<&str>) -> anyhow::Result<()> {
-    let mut config = blinools_config::parse_config(config_file)?.workspacer;
+    let mut config = config::parse_config(config_file)?.workspacer;
     let workspace_list = config
         .workspaces
         .take()

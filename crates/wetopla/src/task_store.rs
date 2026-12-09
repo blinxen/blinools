@@ -19,7 +19,7 @@ impl TaskStore {
             .filter(|path| !path.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| state_dir.join(".task"));
-        blinools_config::create_dir(&data_dir)
+        config::create_dir(&data_dir)
             .with_context(|| format!("creating the task directory {}", data_dir.display()))?;
         let storage = SqliteStorage::new(&data_dir, AccessMode::ReadWrite, true)
             .await

@@ -2,9 +2,9 @@
 mod man;
 
 use anyhow::Context;
-use blinools_config::Options;
 use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::{CompleteEnv, Shell, env::Shells};
+use config::Options;
 
 #[derive(Parser)]
 #[command(

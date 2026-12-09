@@ -121,19 +121,19 @@ fn parse_config_with(
     project_file: Option<&str>,
 ) -> Result<Config, anyhow::Error> {
     let load = |source| {
-        config::Config::builder()
+        config_loader::Config::builder()
             .add_source(source)
             .build()
             .context("reading config file")
     };
     let global = global_file
-        .map(|path| load(config::File::from(path.clone()).required(false)))
+        .map(|path| load(config_loader::File::from(path.clone()).required(false)))
         .transpose()?;
     let project = project_file
-        .map(|path| load(config::File::with_name(path).required(true)))
+        .map(|path| load(config_loader::File::with_name(path).required(true)))
         .transpose()?;
 
-    let mut builder = config::Config::builder();
+    let mut builder = config_loader::Config::builder();
     for source in global.iter().chain(project.iter()) {
         builder = builder.add_source(source.clone());
     }
@@ -156,8 +156,8 @@ fn parse_config_with(
 
 fn resolve_shares(
     inherit_shares: bool,
-    global: &config::Config,
-    project: &config::Config,
+    global: &config_loader::Config,
+    project: &config_loader::Config,
 ) -> Result<Vec<FsShare>, anyhow::Error> {
     let overrides = shares_from(project)?;
     let inherited = if inherit_shares {
@@ -172,10 +172,10 @@ fn resolve_shares(
     ))
 }
 
-fn shares_from(config: &config::Config) -> Result<Option<Vec<FsShare>>, anyhow::Error> {
+fn shares_from(config: &config_loader::Config) -> Result<Option<Vec<FsShare>>, anyhow::Error> {
     match config.get::<Vec<FsShare>>("sandbox.shares") {
         Ok(shares) => Ok(Some(shares)),
-        Err(config::ConfigError::NotFound(_)) => Ok(None),
+        Err(config_loader::ConfigError::NotFound(_)) => Ok(None),
         Err(error) => anyhow::bail!("parsing shares : {}", error),
     }
 }

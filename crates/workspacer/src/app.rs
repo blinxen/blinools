@@ -1,5 +1,5 @@
 use crate::workspaces::{self, Workspace};
-use blinools_config::workspacer::Config;
+use config::workspacer::Config;
 use crossterm::event::{KeyCode, KeyModifiers};
 use crossterm::style::{ContentStyle, StyledContent, Stylize};
 use nucleo::Nucleo;

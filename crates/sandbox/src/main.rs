@@ -1,6 +1,6 @@
-use blinools_config::Options;
 use clap::{CommandFactory, Parser};
 use clap_complete::CompleteEnv;
+use config::Options;
 
 #[derive(Parser)]
 #[command(version, about = "Create and manage Linux microVM sandboxes.")]
