@@ -11,6 +11,7 @@ use crate::project::ProjectContainer;
 use crate::task::{self, TaskContainer, task_title};
 use crate::task_store::TaskStore;
 use crate::widgets::Widget;
+use crate::widgets::help;
 use crate::widgets::line_input::LineInput;
 use crate::widgets::message_box::MessageBox;
 use crate::widgets::{ContainerWidget, PopupWidget};
@@ -29,6 +30,7 @@ pub enum InputMode {
     InsertTask(Option<String>),
     Rename,
     Delete,
+    Help,
 }
 
 // App holds the state of the application
@@ -146,6 +148,7 @@ impl<'a> TodoApp<'a> {
             InputMode::Delete => build_row(vec![("DELETE", length as usize)])
                 .black()
                 .on_grey(),
+            InputMode::Help => build_row(vec![("HELP", length as usize)]).reverse(),
         }
     }
 
@@ -207,6 +210,10 @@ impl<'a> TodoApp<'a> {
         if let Some(prompt) = self.input_prompt() {
             self.line_input.set_prompt(prompt);
             self.line_input.render(&mut self.buffer, &area);
+        }
+
+        if self.input_mode == InputMode::Help {
+            help::render(&mut self.buffer, &area, self.tasks.is_focused());
         }
 
         // Write to stdout
@@ -284,6 +291,7 @@ impl<'a> TodoApp<'a> {
                         self.tasks.move_down();
                     }
                 }
+                KeyCode::Char('?') => self.input_mode = InputMode::Help,
                 KeyCode::Enter => {
                     if self.projects.is_focused() && self.projects.current_project().is_some() {
                         self.projects.set_focus(false);
@@ -312,6 +320,10 @@ impl<'a> TodoApp<'a> {
                         self.message_box.set_question(&question);
                     }
                 }
+                _ => {}
+            },
+            InputMode::Help => match key.code {
+                KeyCode::Esc | KeyCode::Char('?') => self.input_mode = InputMode::Normal,
                 _ => {}
             },
             InputMode::InsertProject => match key.code {

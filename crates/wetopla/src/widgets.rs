@@ -1,3 +1,4 @@
+pub mod help;
 pub mod line_input;
 pub mod message_box;
 
