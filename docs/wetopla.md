@@ -19,10 +19,11 @@ Set `edit_command` in `blinools.toml` to choose the task editor. See the
 ## Keys
 
 The header shows the local weekday, week number, and Monday–Sunday date range.
-The project index shows task counts, and selecting a project brings its group
-into view. The task pane scrolls across project groups, and the project index
-follows the selected task. The preview shows the selected task’s creation date
-and description when space allows.
+The project index shows task counts. Switching projects from the index brings
+the group into view and selects its first task. The task pane scrolls across
+project groups, and the project index follows the selected task. The preview
+shows the selected task’s creation date and description when space allows,
+regardless of which pane has focus.
 
 | Key | Action |
 | --- | --- |

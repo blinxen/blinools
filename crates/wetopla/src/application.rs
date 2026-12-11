@@ -197,7 +197,7 @@ impl<'a> TodoApp<'a> {
         let projects_area = Rect {
             x: area.x,
             y: area.y,
-            width: (area.width as f32 * 0.20) as u16,
+            width: (area.width / 4).max(24),
             height: area.height - 2,
         };
         self.project_pane.render(
@@ -449,22 +449,19 @@ impl<'a> TodoApp<'a> {
         }
 
         let project_count = self.projects.len();
-        self.selected_project = if down {
+        let next_project = if down {
             (self.selected_project + 1) % project_count
         } else {
             self.selected_project
                 .checked_sub(1)
                 .unwrap_or(project_count - 1)
         };
-        let last_task = self.projects[self.selected_project]
-            .tasks
-            .len()
-            .saturating_sub(1);
-        self.selected_task = if self.tasks_focused {
-            if down { 0 } else { last_task }
-        } else {
-            self.selected_task.min(last_task)
-        };
+        if self.tasks_focused && !down {
+            self.selected_task = self.projects[next_project].tasks.len().saturating_sub(1);
+        } else if self.tasks_focused || next_project != self.selected_project {
+            self.selected_task = 0;
+        }
+        self.selected_project = next_project;
     }
 
     fn close_input(&mut self) {

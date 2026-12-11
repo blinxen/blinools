@@ -146,9 +146,6 @@ impl TaskPane {
             None,
             None,
         );
-        if !focused {
-            return;
-        }
         let Some(task) = task else {
             return;
         };
