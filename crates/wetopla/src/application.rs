@@ -182,10 +182,11 @@ impl<'a> TodoApp<'a> {
         let today = Local::now().date_naive();
         let week = today.week(Weekday::Mon);
         let header = format!(
-            "ISO week {}  |  {} – {}",
-            today.format("%G-W%V"),
-            week.first_day().format("%Y-%m-%d"),
-            week.last_day().format("%Y-%m-%d")
+            "{}  |  Week {}  |  {} – {}",
+            today.format("%A"),
+            today.format("%V"),
+            week.first_day().format("%b %-d"),
+            week.last_day().format("%b %-d")
         );
         self.buffer
             .write_string(&area, area.x, area.y, header.bold());
