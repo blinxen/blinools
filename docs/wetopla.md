@@ -19,12 +19,13 @@ Set `edit_command` in `blinools.toml` to choose the task editor. See the
 ## Keys
 
 The header shows the current local ISO week. The project index shows task counts
-and the task pane shows the selected project’s tasks. The preview shows the
-selected task’s creation date and description when space allows.
+and selecting a project brings its group into view. The task pane scrolls
+across project groups, and the project index follows the selected task. The
+preview shows the selected task’s creation date and description when space allows.
 
 | Key | Action |
 | --- | --- |
-| `↑` and `↓` | Move through the focused list. Task navigation wraps within the selected project. |
+| `↑` and `↓` | Move through projects or through tasks across project groups. |
 | `Enter` | Focus the selected project's tasks. |
 | `Esc` | Return to the project index, close help, or cancel a prompt. |
 | `?` | Show help for the focused pane. |

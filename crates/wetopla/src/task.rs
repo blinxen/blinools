@@ -4,11 +4,10 @@ use std::{fs, io::Write, process::Command};
 use anyhow::{Context, Result, ensure};
 use chrono::Local;
 use crossterm::style::Stylize;
-use taskchampion::{Status, Task, Uuid};
+use taskchampion::{Status, Task};
 use terminal::{Buffer, Rect, border};
 
 use crate::project::Project;
-use crate::widgets::ContainerWidget;
 
 pub fn task_title(task: &Task) -> &str {
     task.get_description().lines().next().unwrap_or_default()
@@ -40,91 +39,47 @@ pub fn edit_description(
     Ok((description != original).then_some(description))
 }
 
-#[derive(Clone)]
-pub struct TaskContainer {
-    tasks: Vec<Task>,
-    selected: usize,
-    focused: bool,
+enum ListRow<'a> {
+    ProjectHeading(&'a str),
+    Task(&'a Task),
+}
+
+#[derive(Default)]
+pub struct TaskPane {
     offset: usize,
 }
 
-impl TaskContainer {
-    pub fn new(focused: bool) -> Self {
-        TaskContainer {
-            tasks: Vec::new(),
-            selected: 0,
-            focused,
-            offset: 0,
-        }
-    }
-
-    pub fn set_project(&mut self, project: Option<&Project>, task_uuid: Option<Uuid>) {
-        self.tasks = if let Some(project) = project {
-            project.tasks.clone()
-        } else {
-            Vec::new()
-        };
-        self.selected = task_uuid
-            .and_then(|uuid| self.tasks.iter().position(|task| task.get_uuid() == uuid))
-            .unwrap_or_else(|| self.selected.min(self.tasks.len().saturating_sub(1)));
-    }
-
-    pub fn selected(&self) -> Option<&Task> {
-        self.tasks.get(self.selected)
-    }
-}
-
-impl ContainerWidget for TaskContainer {
-    fn move_up(&mut self) {
-        if !self.tasks.is_empty() {
-            if self.selected != 0 {
-                self.selected -= 1;
-            } else {
-                self.selected = self.tasks.len() - 1;
-            }
-        }
-    }
-
-    fn move_down(&mut self) {
-        if !self.tasks.is_empty() {
-            if self.selected != (self.tasks.len() - 1) {
-                self.selected += 1;
-            } else {
-                self.selected = 0;
-            }
-        }
-    }
-
-    fn is_focused(&self) -> bool {
-        self.focused
-    }
-
-    fn set_focus(&mut self, focus: bool) {
-        self.focused = focus;
-    }
-}
-
-impl TaskContainer {
-    pub fn render(&mut self, buffer: &mut Buffer, available_area: &Rect) {
+impl TaskPane {
+    pub fn render(
+        &mut self,
+        buffer: &mut Buffer,
+        available_area: &Rect,
+        projects: &[Project],
+        selected_project: usize,
+        selected_task: usize,
+        focused: bool,
+    ) {
+        let task = projects
+            .get(selected_project)
+            .and_then(|project| project.tasks.get(selected_task));
         let area = available_area.clone();
-        let (mut task_list_area, description_area) =
-            if area.height >= 9 && self.selected().is_some() {
-                let (list, description) = area.split_by_height();
-                (list, Some(description))
-            } else {
-                (area, None)
-            };
+        let (mut task_list_area, description_area) = if area.height >= 9 && task.is_some() {
+            let (list, description) = area.split_by_height();
+            (list, Some(description))
+        } else {
+            (area, None)
+        };
         // Draw border for tasks
         border(
             buffer,
             &mut task_list_area,
-            self.is_focused(),
+            focused,
             String::from("Tasks"),
             None,
             None,
         );
 
-        if self.tasks.is_empty() {
+        if projects.is_empty() {
             buffer.write_string(
                 &task_list_area,
                 task_list_area.x,
@@ -134,19 +89,49 @@ impl TaskContainer {
             return;
         }
 
+        let selected_project_heading_row: usize = projects[..selected_project]
+            .iter()
+            .map(|project| project.tasks.len() + 1)
+            .sum();
+        let first_task_row = selected_project_heading_row + 1;
+        let selected_row = if focused {
+            first_task_row + selected_task
+        } else {
+            selected_project_heading_row
+        };
+
+        let row_count: usize = projects.iter().map(|project| project.tasks.len() + 1).sum();
         let height = usize::from(task_list_area.height);
-        let min_offset = (self.selected + 1)
+        let (top_row_to_show, bottom_row_to_show) = if selected_row <= first_task_row && height > 1
+        {
+            (selected_project_heading_row, first_task_row)
+        } else {
+            (selected_row, selected_row)
+        };
+        let min_offset = (bottom_row_to_show + 1)
             .saturating_sub(height)
-            .min(self.selected);
+            .min(top_row_to_show);
         self.offset = self
             .offset
-            .clamp(min_offset, self.selected)
-            .min(self.tasks.len().saturating_sub(height));
+            .clamp(min_offset, top_row_to_show)
+            .min(row_count.saturating_sub(height));
 
-        for (row, task) in self.tasks.iter().skip(self.offset).take(height).enumerate() {
-            let y = task_list_area.y + row as u16;
-            let selected = self.focused && self.offset + row == self.selected;
-            render_task_row(buffer, &task_list_area, y, task, selected);
+        let rows = projects.iter().flat_map(|project| {
+            let heading = std::iter::once(ListRow::ProjectHeading(project.title()));
+            let tasks = project.tasks.iter().map(ListRow::Task);
+            heading.chain(tasks)
+        });
+        for (index, row) in rows.skip(self.offset).take(height).enumerate() {
+            let y = task_list_area.y + index as u16;
+            let selected = self.offset + index == selected_row;
+            match row {
+                ListRow::ProjectHeading(title) => {
+                    let heading = title.to_owned().bold();
+                    let heading = if selected { heading.reverse() } else { heading };
+                    buffer.write_string(&task_list_area, task_list_area.x, y, heading);
+                }
+                ListRow::Task(task) => render_task_row(buffer, &task_list_area, y, task, selected),
+            }
         }
 
         let Some(mut description_area) = description_area else {
@@ -161,10 +146,10 @@ impl TaskContainer {
             None,
             None,
         );
-        if !self.focused {
+        if !focused {
             return;
         }
-        let Some(task) = self.tasks.get(self.selected) else {
+        let Some(task) = task else {
             return;
         };
         if let Some(date) = task.get_entry() {

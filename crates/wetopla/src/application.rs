@@ -8,14 +8,14 @@ use anyhow::Context;
 use config::wetopla::Config;
 
 use crate::event_loop::{Event, EventLoop};
-use crate::project::ProjectContainer;
-use crate::task::{self, TaskContainer, task_title};
+use crate::project::{Project, ProjectPane};
+use crate::task::{self, TaskPane, task_title};
 use crate::task_store::TaskStore;
+use crate::widgets::PopupWidget;
 use crate::widgets::Widget;
 use crate::widgets::help;
 use crate::widgets::line_input::LineInput;
 use crate::widgets::message_box::MessageBox;
-use crate::widgets::{ContainerWidget, PopupWidget};
 use crossterm::event::Event as CrosstermEvent;
 use crossterm::event::{KeyCode, KeyEvent};
 use crossterm::style::StyledContent;
@@ -42,10 +42,12 @@ pub struct TodoApp<'a> {
     state_dir: PathBuf,
     // Current input mode
     input_mode: InputMode,
-    // Container that will manage and display all projects
-    projects: ProjectContainer,
-    // Container that will manage and display all tasks of a project
-    tasks: TaskContainer,
+    projects: Vec<Project>,
+    selected_project: usize,
+    selected_task: usize,
+    tasks_focused: bool,
+    project_pane: ProjectPane,
+    task_pane: TaskPane,
     // Bool that stores whether the user wants to quit
     // the application or not
     quit: bool,
@@ -64,14 +66,12 @@ pub struct TodoApp<'a> {
 
 impl<'a> TodoApp<'a> {
     pub fn new(
-        projects: ProjectContainer,
+        projects: Vec<Project>,
         task_store: TaskStore,
         config: Config,
         session: &'a mut Session,
         state_dir: PathBuf,
     ) -> Self {
-        let mut tasks = TaskContainer::new(false);
-        tasks.set_project(projects.current_project(), None);
         let another_session_open = task_store.another_session_open;
         let mut app = Self {
             task_store,
@@ -79,7 +79,11 @@ impl<'a> TodoApp<'a> {
             state_dir,
             input_mode: InputMode::Normal,
             projects,
-            tasks,
+            selected_project: 0,
+            selected_task: 0,
+            tasks_focused: false,
+            project_pane: ProjectPane::default(),
+            task_pane: TaskPane::default(),
             quit: false,
             log_message: String::new(),
             log_message_duration: 0,
@@ -195,7 +199,13 @@ impl<'a> TodoApp<'a> {
             width: (area.width as f32 * 0.20) as u16,
             height: area.height - 2,
         };
-        self.projects.render(&mut self.buffer, &projects_area);
+        self.project_pane.render(
+            &mut self.buffer,
+            &projects_area,
+            &self.projects,
+            self.selected_project,
+            !self.tasks_focused,
+        );
 
         // Display tasks
         let tasks_area = Rect {
@@ -204,7 +214,14 @@ impl<'a> TodoApp<'a> {
             width: area.width - projects_area.width,
             height: projects_area.height,
         };
-        self.tasks.render(&mut self.buffer, &tasks_area);
+        self.task_pane.render(
+            &mut self.buffer,
+            &tasks_area,
+            &self.projects,
+            self.selected_project,
+            self.selected_task,
+            self.tasks_focused,
+        );
 
         let bottom = area.y + area.height;
         // Draw mode
@@ -229,7 +246,7 @@ impl<'a> TodoApp<'a> {
         }
 
         if self.input_mode == InputMode::Help {
-            help::render(&mut self.buffer, &area, self.tasks.is_focused());
+            help::render(&mut self.buffer, &area, self.tasks_focused);
         }
 
         // Write to stdout
@@ -252,32 +269,33 @@ impl<'a> TodoApp<'a> {
             InputMode::Normal => match key.code {
                 KeyCode::Char('q') => self.quit = true,
                 KeyCode::Char('i') => {
-                    if self.projects.is_focused() {
+                    if !self.tasks_focused {
                         self.input_mode = InputMode::InsertProject;
-                    } else if let Some(project) = self.projects.current_project() {
+                    } else if let Some(project) = self.current_project() {
                         self.input_mode = InputMode::InsertTask(project.name.clone());
                     }
                 }
-                KeyCode::Char('d') if self.tasks.is_focused() => {
-                    if let Some(task) = self.tasks.selected() {
+                KeyCode::Char('d') if self.tasks_focused => {
+                    if let Some(task) = self
+                        .projects
+                        .get(self.selected_project)
+                        .and_then(|project| project.tasks.get(self.selected_task))
+                    {
                         self.task_store.toggle_done(task).await?;
                         self.refresh_from_store(Some(task.get_uuid())).await?;
                     }
                 }
-                KeyCode::Char('e') if self.tasks.is_focused() => {
-                    if let Some(task) = self.tasks.selected().cloned() {
+                KeyCode::Char('e') if self.tasks_focused => {
+                    if let Some(task) = self.current_task().cloned() {
                         self.edit_task(task).await?;
                     }
                 }
                 KeyCode::Char('r') => {
-                    let title = if self.projects.is_focused() {
-                        self.projects
-                            .current_project()
+                    let title = if !self.tasks_focused {
+                        self.current_project()
                             .map(|project| project.name.clone().unwrap_or_default())
                     } else {
-                        self.tasks
-                            .selected()
-                            .map(|task| task_title(task).to_owned())
+                        self.current_task().map(|task| task_title(task).to_owned())
                     };
                     if let Some(title) = title {
                         self.input_mode = InputMode::Rename;
@@ -285,50 +303,22 @@ impl<'a> TodoApp<'a> {
                     }
                 }
                 KeyCode::Char('R') => {
-                    let task_uuid = self.tasks.selected().map(Task::get_uuid);
+                    let task_uuid = self.current_task().map(Task::get_uuid);
                     self.refresh_from_store(task_uuid).await?;
                     self.log("Tasks have been refreshed!");
                 }
-                KeyCode::Up => {
-                    if self.projects.is_focused() {
-                        self.projects.move_up();
-                        self.tasks
-                            .set_project(self.projects.current_project(), None);
-                    } else {
-                        self.tasks.move_up();
-                    }
-                }
-                KeyCode::Down => {
-                    if self.projects.is_focused() {
-                        self.projects.move_down();
-                        self.tasks
-                            .set_project(self.projects.current_project(), None);
-                    } else {
-                        self.tasks.move_down();
-                    }
-                }
+                KeyCode::Up | KeyCode::Down => self.move_selection(key.code == KeyCode::Down),
                 KeyCode::Char('?') => self.input_mode = InputMode::Help,
-                KeyCode::Enter => {
-                    if self.projects.is_focused() && self.projects.current_project().is_some() {
-                        self.projects.set_focus(false);
-                        self.tasks.set_focus(true);
-                    }
-                }
-                KeyCode::Esc => {
-                    if self.tasks.is_focused() {
-                        self.projects.set_focus(true);
-                        self.tasks.set_focus(false);
-                    }
-                }
+                KeyCode::Enter if self.current_project().is_some() => self.tasks_focused = true,
+                KeyCode::Esc => self.tasks_focused = false,
                 KeyCode::Delete => {
-                    let question = if self.projects.is_focused() {
-                        self.projects.current_project().map(|project| {
+                    let question = if !self.tasks_focused {
+                        self.current_project().map(|project| {
                             let count = project.tasks.len();
                             format!("Delete all {count} task(s) in {}?", project.title())
                         })
                     } else {
-                        self.tasks
-                            .selected()
+                        self.current_task()
                             .map(|task| format!("Delete {}?", task_title(task)))
                     };
                     if let Some(question) = question {
@@ -368,8 +358,7 @@ impl<'a> TodoApp<'a> {
                     self.close_input();
                     self.refresh_from_store(Some(uuid)).await?;
                     if let Some(task) = self
-                        .tasks
-                        .selected()
+                        .current_task()
                         .filter(|task| task.get_uuid() == uuid)
                         .cloned()
                     {
@@ -388,13 +377,16 @@ impl<'a> TodoApp<'a> {
                         return Ok(());
                     }
                     self.close_input();
-                    if self.projects.is_focused() {
-                        if let Some(project) = self.projects.current_project() {
+                    let project = self.projects.get(self.selected_project);
+                    if !self.tasks_focused {
+                        if let Some(project) = project {
                             let task_uuid = project.tasks.first().map(Task::get_uuid);
                             self.task_store.rename_project(project, title).await?;
                             self.refresh_from_store(task_uuid).await?;
                         }
-                    } else if let Some(task) = self.tasks.selected() {
+                    } else if let Some(task) =
+                        project.and_then(|project| project.tasks.get(self.selected_task))
+                    {
                         self.task_store.rename_task(task, title).await?;
                         self.refresh_from_store(Some(task.get_uuid())).await?;
                     }
@@ -407,13 +399,19 @@ impl<'a> TodoApp<'a> {
                     let confirmed = key.code == KeyCode::Enter && self.message_box.accepted();
                     self.message_box.close();
                     if confirmed {
-                        let tasks = if self.projects.is_focused() {
-                            self.projects
-                                .current_project()
-                                .map(|project| project.tasks.as_slice())
-                        } else {
-                            self.tasks.selected().map(std::slice::from_ref)
-                        };
+                        let tasks = self
+                            .projects
+                            .get(self.selected_project)
+                            .and_then(|project| {
+                                if self.tasks_focused {
+                                    project
+                                        .tasks
+                                        .get(self.selected_task)
+                                        .map(std::slice::from_ref)
+                                } else {
+                                    Some(project.tasks.as_slice())
+                                }
+                            });
                         if let Some(tasks) = tasks {
                             self.task_store.delete(tasks).await?;
                             self.refresh_from_store(None).await?;
@@ -424,6 +422,48 @@ impl<'a> TodoApp<'a> {
             },
         }
         Ok(())
+    }
+
+    fn current_project(&self) -> Option<&Project> {
+        self.projects.get(self.selected_project)
+    }
+
+    fn current_task(&self) -> Option<&Task> {
+        self.current_project()?.tasks.get(self.selected_task)
+    }
+
+    fn move_selection(&mut self, down: bool) {
+        let Some(project) = self.current_project() else {
+            return;
+        };
+        if self.tasks_focused {
+            if down && self.selected_task + 1 < project.tasks.len() {
+                self.selected_task += 1;
+                return;
+            }
+            if !down && self.selected_task > 0 {
+                self.selected_task -= 1;
+                return;
+            }
+        }
+
+        let project_count = self.projects.len();
+        self.selected_project = if down {
+            (self.selected_project + 1) % project_count
+        } else {
+            self.selected_project
+                .checked_sub(1)
+                .unwrap_or(project_count - 1)
+        };
+        let last_task = self.projects[self.selected_project]
+            .tasks
+            .len()
+            .saturating_sub(1);
+        self.selected_task = if self.tasks_focused {
+            if down { 0 } else { last_task }
+        } else {
+            self.selected_task.min(last_task)
+        };
     }
 
     fn close_input(&mut self) {
@@ -438,12 +478,38 @@ impl<'a> TodoApp<'a> {
 
     async fn refresh_from_store(&mut self, task_uuid: Option<Uuid>) -> anyhow::Result<()> {
         let projects = self.task_store.projects().await?;
-        self.projects.set_projects(projects, task_uuid);
-        self.tasks
-            .set_project(self.projects.current_project(), task_uuid);
-        if self.projects.current_project().is_none() {
-            self.projects.set_focus(true);
-            self.tasks.set_focus(false);
+        let task_position = task_uuid.and_then(|uuid| {
+            projects
+                .iter()
+                .enumerate()
+                .find_map(|(project_index, project)| {
+                    project
+                        .tasks
+                        .iter()
+                        .position(|task| task.get_uuid() == uuid)
+                        .map(|task_index| (project_index, task_index))
+                })
+        });
+        if let Some((project_index, task_index)) = task_position {
+            self.selected_project = project_index;
+            self.selected_task = task_index;
+        } else {
+            self.selected_project = self
+                .current_project()
+                .and_then(|previous| {
+                    projects
+                        .iter()
+                        .position(|project| project.name == previous.name)
+                })
+                .unwrap_or_else(|| self.selected_project.min(projects.len().saturating_sub(1)));
+            let task_count = projects
+                .get(self.selected_project)
+                .map_or(0, |project| project.tasks.len());
+            self.selected_task = self.selected_task.min(task_count.saturating_sub(1));
+        }
+        self.projects = projects;
+        if self.projects.is_empty() {
+            self.tasks_focused = false;
         }
         Ok(())
     }

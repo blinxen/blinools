@@ -7,7 +7,6 @@ mod widgets;
 
 use anyhow::Context;
 use application::TodoApp;
-use project::ProjectContainer;
 use task_store::TaskStore;
 
 use terminal::Session;
@@ -18,7 +17,7 @@ pub async fn run(config_file: Option<&str>) -> anyhow::Result<()> {
     let state_dir = config::state_dir("wetopla")?;
     config::create_dir(&state_dir).context("creating the Wetopla state directory")?;
     let mut task_store = TaskStore::open(&state_dir).await?;
-    let projects = ProjectContainer::new(task_store.projects().await?);
+    let projects = task_store.projects().await?;
 
     let mut session = Session::enter()?;
     Ok(
