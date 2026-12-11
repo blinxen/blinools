@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use chrono::{Local, Weekday};
 use taskchampion::{Task, Uuid};
 use terminal::{Buffer, Rect, Session, build_row};
 
@@ -155,7 +156,7 @@ impl<'a> TodoApp<'a> {
     fn render(&mut self) -> Result<(), std::io::Error> {
         // An area where the application will be drawn
         // This is normally the whole teminal size
-        let area = self
+        let mut area = self
             .session
             .size()
             .expect("Could not determine terminal size");
@@ -172,6 +173,20 @@ impl<'a> TodoApp<'a> {
             }
             return self.buffer.flush();
         }
+
+        // Header
+        let today = Local::now().date_naive();
+        let week = today.week(Weekday::Mon);
+        let header = format!(
+            "ISO week {}  |  {} – {}",
+            today.format("%G-W%V"),
+            week.first_day().format("%Y-%m-%d"),
+            week.last_day().format("%Y-%m-%d")
+        );
+        self.buffer
+            .write_string(&area, area.x, area.y, header.bold());
+        area.y += 1;
+        area.height -= 1;
 
         // Display projects
         let projects_area = Rect {
@@ -191,15 +206,16 @@ impl<'a> TodoApp<'a> {
         };
         self.tasks.render(&mut self.buffer, &tasks_area);
 
+        let bottom = area.y + area.height;
         // Draw mode
         self.buffer
-            .write_string(&area, area.x, area.height - 2, self.mode(area.width));
+            .write_string(&area, area.x, bottom - 2, self.mode(area.width));
 
         // Draw log line
         self.buffer.write_string(
             &area,
             area.x,
-            area.height - 1,
+            bottom - 1,
             build_row(vec![(&self.log_message, area.width as usize - 2)]),
         );
 

@@ -1,4 +1,4 @@
-use crate::widgets::{ContainerWidget, Widget};
+use crate::widgets::ContainerWidget;
 use crossterm::style::Stylize;
 use taskchampion::{Task, Uuid};
 use terminal::{Buffer, Rect, border};
@@ -18,6 +18,7 @@ pub struct ProjectContainer {
     projects: Vec<Project>,
     selected: usize,
     focused: bool,
+    offset: usize,
 }
 
 impl ProjectContainer {
@@ -26,6 +27,7 @@ impl ProjectContainer {
             projects,
             selected: 0,
             focused: true,
+            offset: 0,
         }
     }
 
@@ -82,13 +84,9 @@ impl ContainerWidget for ProjectContainer {
     }
 }
 
-impl Widget for ProjectContainer {
-    fn rect(&self, available_area: &Rect) -> Rect {
-        available_area.clone()
-    }
-
-    fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        let mut area = self.rect(available_area);
+impl ProjectContainer {
+    pub fn render(&mut self, buffer: &mut Buffer, available_area: &Rect) {
+        let mut area = available_area.clone();
         border(
             buffer,
             &mut area,
@@ -97,17 +95,32 @@ impl Widget for ProjectContainer {
             None,
             None,
         );
-        let title_width = usize::from(area.width.saturating_sub(3));
+        let height = usize::from(area.height);
+        let min_offset = (self.selected + 1)
+            .saturating_sub(height)
+            .min(self.selected);
+        self.offset = self
+            .offset
+            .clamp(min_offset, self.selected)
+            .min(self.projects.len().saturating_sub(height));
+
         for (i, project) in self
             .projects
             .iter()
-            .take(usize::from(area.height))
+            .skip(self.offset)
+            .take(height)
             .enumerate()
         {
-            let mut styled_project = format!("{i}: {:title_width$}", project.title()).white();
-
-            if i == self.selected {
-                styled_project = styled_project.black().on_white();
+            let count = format!(" ({})", project.tasks.len());
+            let width = usize::from(area.width).saturating_sub(count.len());
+            let title: String = project.title().chars().take(width).collect();
+            let mut styled_project = format!("{title:<width$}{count}").stylize();
+            if self.offset + i == self.selected {
+                styled_project = if self.focused {
+                    styled_project.reverse()
+                } else {
+                    styled_project.bold()
+                };
             }
             buffer.write_string(&area, area.x, area.y + i as u16, styled_project);
         }

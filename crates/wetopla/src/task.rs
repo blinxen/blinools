@@ -5,11 +5,10 @@ use anyhow::{Context, Result, ensure};
 use chrono::Local;
 use crossterm::style::Stylize;
 use taskchampion::{Status, Task, Uuid};
-use terminal::{Buffer, Rect, border, build_row};
+use terminal::{Buffer, Rect, border};
 
 use crate::project::Project;
 use crate::widgets::ContainerWidget;
-use crate::widgets::Widget;
 
 pub fn task_title(task: &Task) -> &str {
     task.get_description().lines().next().unwrap_or_default()
@@ -46,6 +45,7 @@ pub struct TaskContainer {
     tasks: Vec<Task>,
     selected: usize,
     focused: bool,
+    offset: usize,
 }
 
 impl TaskContainer {
@@ -54,6 +54,7 @@ impl TaskContainer {
             tasks: Vec::new(),
             selected: 0,
             focused,
+            offset: 0,
         }
     }
 
@@ -103,20 +104,16 @@ impl ContainerWidget for TaskContainer {
     }
 }
 
-impl Widget for TaskContainer {
-    fn rect(&self, available_area: &Rect) -> Rect {
-        available_area.clone()
-    }
-
-    fn render(&self, buffer: &mut Buffer, available_area: &Rect) {
-        // The preview needs an interior row in addition to its two border rows.
-        let area = self.rect(available_area);
-        let (mut task_list_area, description_area) = if area.height >= 7 {
-            let (list, description) = area.split_by_height();
-            (list, Some(description))
-        } else {
-            (area, None)
-        };
+impl TaskContainer {
+    pub fn render(&mut self, buffer: &mut Buffer, available_area: &Rect) {
+        let area = available_area.clone();
+        let (mut task_list_area, description_area) =
+            if area.height >= 9 && self.selected().is_some() {
+                let (list, description) = area.split_by_height();
+                (list, Some(description))
+            } else {
+                (area, None)
+            };
         // Draw border for tasks
         border(
             buffer,
@@ -127,59 +124,29 @@ impl Widget for TaskContainer {
             None,
         );
 
-        let done_column_space: usize = 10;
-        let created_at_column_space: usize = 19;
-        let title_column_space =
-            usize::from(task_list_area.width) - created_at_column_space - done_column_space;
-
-        // Draw header
-        let header = build_row(vec![
-            ("Title", title_column_space),
-            ("Done", done_column_space),
-            ("Created At", created_at_column_space),
-        ]);
-        buffer.write_string(
-            &task_list_area,
-            task_list_area.x,
-            task_list_area.y,
-            header.bold(),
-        );
-
-        // Draw tasks
-        let visible_rows = usize::from(task_list_area.height.saturating_sub(1));
-        for (i, task) in self.tasks.iter().take(visible_rows).enumerate() {
-            let done = task.get_status() == Status::Completed;
-            let created_at = task
-                .get_entry()
-                .map(|date| {
-                    date.with_timezone(&Local)
-                        .format("%d.%m.%Y %H:%M:%S")
-                        .to_string()
-                })
-                .unwrap_or_default();
-            let mut styled_task = build_row(vec![
-                (task_title(task), title_column_space - 1),
-                ("", 1),
-                (&done.to_string(), done_column_space),
-                (&created_at, created_at_column_space),
-            ]);
-
-            styled_task = if done {
-                styled_task.green()
-            } else {
-                styled_task.yellow()
-            };
-
-            if i == self.selected && self.focused {
-                styled_task = styled_task.black().on_white();
-            }
-
+        if self.tasks.is_empty() {
             buffer.write_string(
                 &task_list_area,
                 task_list_area.x,
-                task_list_area.y + 1 + i as u16,
-                styled_task,
+                task_list_area.y,
+                String::from("No tasks").stylize(),
             );
+            return;
+        }
+
+        let height = usize::from(task_list_area.height);
+        let min_offset = (self.selected + 1)
+            .saturating_sub(height)
+            .min(self.selected);
+        self.offset = self
+            .offset
+            .clamp(min_offset, self.selected)
+            .min(self.tasks.len().saturating_sub(height));
+
+        for (row, task) in self.tasks.iter().skip(self.offset).take(height).enumerate() {
+            let y = task_list_area.y + row as u16;
+            let selected = self.focused && self.offset + row == self.selected;
+            render_task_row(buffer, &task_list_area, y, task, selected);
         }
 
         let Some(mut description_area) = description_area else {
@@ -200,6 +167,17 @@ impl Widget for TaskContainer {
         let Some(task) = self.tasks.get(self.selected) else {
             return;
         };
+        if let Some(date) = task.get_entry() {
+            let created = date.with_timezone(&Local).format("Created %Y-%m-%d %H:%M");
+            buffer.write_string(
+                &description_area,
+                description_area.x,
+                description_area.y,
+                created.to_string().stylize(),
+            );
+            description_area.y += 1;
+            description_area.height -= 1;
+        }
         // TODO: Don't truncate and make this not just a preview but a scrollable area
         for (i, line) in task
             .get_description()
@@ -216,4 +194,22 @@ impl Widget for TaskContainer {
             );
         }
     }
+}
+
+fn render_task_row(buffer: &mut Buffer, area: &Rect, y: u16, task: &Task, selected: bool) {
+    let status_indent = 1;
+    let title_gap = 2;
+    let status = if task.get_status() == Status::Completed {
+        String::from("[x] Done").green()
+    } else {
+        String::from("[ ] Open").stylize()
+    };
+    let title_offset = status_indent + status.content().chars().count() as u16 + title_gap;
+    buffer.write_string(area, area.x + status_indent, y, status);
+
+    let title_width = usize::from(area.width.saturating_sub(title_offset));
+    let title: String = task_title(task).chars().take(title_width).collect();
+    let title = format!("{title:<title_width$}").stylize();
+    let title = if selected { title.reverse() } else { title };
+    buffer.write_string(area, area.x + title_offset, y, title);
 }
